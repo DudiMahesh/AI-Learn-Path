@@ -1,3 +1,4 @@
+import os
 import re
 try:
     import tiktoken
@@ -5,9 +6,9 @@ except ImportError:
     tiktoken = None
 
 class TextChunker:
-    def __init__(self, chunk_size=512, overlap=50):
-        self.chunk_size = chunk_size
-        self.overlap = overlap
+    def __init__(self, chunk_size=None, overlap=None):
+        self.chunk_size = int(chunk_size or os.getenv('RAG_CHUNK_SIZE', '512'))
+        self.overlap = int(overlap if overlap is not None else os.getenv('RAG_CHUNK_OVERLAP', '50'))
         
     def chunk(self, text: str, metadata: dict = None) -> list[dict]:
         metadata = metadata or {}
@@ -64,6 +65,9 @@ class TextChunker:
         
     def _count_tokens(self, text: str) -> int:
         if tiktoken:
-            enc = tiktoken.get_encoding("cl100k_base")
-            return len(enc.encode(text))
-        return len(text) // 4  # Approximation if tiktoken not available
+            try:
+                enc = tiktoken.get_encoding("cl100k_base")
+                return len(enc.encode(text))
+            except Exception:
+                pass
+        return len(text) // 4  # Approximation if tiktoken unavailable or offline

@@ -1,95 +1,170 @@
 import os
-import json
+import time
 import logging
+import threading
 import requests
 from .llm_interface import LLMProvider
 
 logger = logging.getLogger(__name__)
 
-CANDIDATE_GROK_MODELS = [
-    'grok-2-latest',
-    'grok-2',
-    'grok-beta',
-]
+FRIENDLY_FALLBACK_MESSAGE = (
+    "The AI assistant is temporarily unavailable. Your quizzes, learning paths, "
+    "and recommendations continue to work normally—please try asking again shortly."
+)
 
-class GrokLLMProvider(LLMProvider):
+
+class CircuitBreaker:
+    """Simple thread-safe circuit breaker for external LLM calls."""
+
+    def __init__(self, failure_threshold: int = 3, recovery_timeout_sec: int = 60):
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout_sec = recovery_timeout_sec
+        self._failures = 0
+        self._opened_at = None
+        self._lock = threading.Lock()
+
+    def allow_request(self) -> bool:
+        with self._lock:
+            if self._opened_at is None:
+                return True
+            if time.time() - self._opened_at >= self.recovery_timeout_sec:
+                # Half-open: allow one probe
+                return True
+            return False
+
+    def record_success(self):
+        with self._lock:
+            self._failures = 0
+            self._opened_at = None
+
+    def record_failure(self):
+        with self._lock:
+            self._failures += 1
+            if self._failures >= self.failure_threshold:
+                self._opened_at = time.time()
+
+    @property
+    def state(self) -> str:
+        with self._lock:
+            if self._opened_at is None:
+                return "closed"
+            if time.time() - self._opened_at >= self.recovery_timeout_sec:
+                return "half-open"
+            return "open"
+
+
+class XaiLLMProvider(LLMProvider):
     """
-    xAI Grok LLM Provider implementation using the official OpenAI-compatible REST endpoint.
-    Endpoint: https://api.x.ai/v1/chat/completions
+    xAI Grok LLM Provider using the OpenAI-compatible SDK (`openai.OpenAI`)
+    with timeout, exponential-backoff retries, circuit breaker, and model validation.
     """
-    def __init__(self, api_key: str):
+
+    def __init__(self, api_key: str, model: str = None, base_url: str = None, client=None):
         if not api_key:
-            raise ValueError("API key is required for Grok LLM")
+            raise ValueError("XAI_API_KEY is required for XaiLLMProvider")
         self.api_key = api_key.strip()
-        self.base_url = os.getenv('GROK_BASE_URL', 'https://api.x.ai/v1/chat/completions')
+        raw_base = (base_url or os.getenv('XAI_BASE_URL') or os.getenv('GROK_BASE_URL') or 'https://api.x.ai/v1').strip()
+        if raw_base.endswith('/chat/completions'):
+            raw_base = raw_base[:-len('/chat/completions')]
+        self.base_url = raw_base.rstrip('/')
+        self.model = (model or os.getenv('LLM_MODEL') or os.getenv('GROK_MODEL') or '').strip()
+        self.candidate_models = list(dict.fromkeys(([self.model] if self.model else []) + ['grok-2-latest']))
+        self.timeout_sec = float(os.getenv('LLM_TIMEOUT_SEC', '30'))
+        self.max_retries = int(os.getenv('LLM_MAX_RETRIES', '2'))
+        self.circuit_breaker = CircuitBreaker(
+            failure_threshold=int(os.getenv('LLM_CB_FAILURE_THRESHOLD', '3')),
+            recovery_timeout_sec=int(os.getenv('LLM_CB_RECOVERY_SEC', '60')),
+        )
+        self._client = client
 
-        env_model = os.getenv('GROK_MODEL') or os.getenv('LLM_MODEL')
-        if env_model and env_model in CANDIDATE_GROK_MODELS:
-            self.candidate_models = [env_model] + [m for m in CANDIDATE_GROK_MODELS if m != env_model]
-        elif env_model and not env_model.startswith('gemini'):
-            self.candidate_models = [env_model] + CANDIDATE_GROK_MODELS
-        else:
-            self.candidate_models = CANDIDATE_GROK_MODELS
+    def _get_client(self):
+        if self._client is None:
+            from openai import OpenAI
+            self._client = OpenAI(
+                api_key=self.api_key,
+                base_url=self.base_url,
+                timeout=self.timeout_sec,
+            )
+        return self._client
 
-    def generate(self, messages: list[dict], max_tokens: int = 1500) -> str:
-        """
-        Sends messages to xAI Grok completions API and extracts model answer.
-        """
-        # Format messages into standard OpenAI chat format
-        formatted_messages = []
-        for msg in messages:
+    def list_available_models(self) -> list[str]:
+        """Query GET /v1/models without generating tokens."""
+        try:
+            resp = requests.get(
+                f"{self.base_url}/models",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=min(10.0, self.timeout_sec),
+            )
+            if resp.status_code == 200:
+                data = resp.json().get("data", [])
+                return [m.get("id") for m in data if isinstance(m, dict) and m.get("id")]
+            logger.warning(f"xAI GET /models returned status {resp.status_code}")
+        except Exception as exc:
+            logger.warning(f"Failed to query xAI /models: {exc}")
+        return []
+
+    def check_model_available(self) -> dict:
+        """Check whether configured LLM_MODEL is listed by GET /v1/models."""
+        if not self.model:
+            return {"model": None, "checked": False, "available": False, "warning": "LLM_MODEL is not set"}
+        models = self.list_available_models()
+        if not models:
+            return {"model": self.model, "checked": False, "available": None}
+        available = self.model in models
+        if not available:
+            logger.warning(f"Configured LLM_MODEL '{self.model}' was not found in xAI /v1/models: {models}")
+        return {"model": self.model, "checked": True, "available": available, "available_models": models}
+
+    def _format_messages(self, messages: list[dict]) -> list[dict]:
+        formatted = []
+        for msg in messages or []:
             role = msg.get("role", "user")
-            content = msg.get("content", "")
-            # Normalize role names
             if role in ("assistant", "model"):
                 role = "assistant"
             elif role == "system":
                 role = "system"
             else:
                 role = "user"
+            formatted.append({"role": role, "content": str(msg.get("content", ""))})
+        return formatted or [{"role": "user", "content": "Hello"}]
 
-            formatted_messages.append({"role": role, "content": str(content)})
+    def generate(self, messages: list[dict], max_tokens: int = 1500) -> str:
+        if not self.model:
+            logger.error("LLM_MODEL is not configured for XaiLLMProvider.")
+            return FRIENDLY_FALLBACK_MESSAGE
 
-        if not formatted_messages:
-            formatted_messages.append({"role": "user", "content": "Hello"})
+        if not self.circuit_breaker.allow_request():
+            logger.warning("xAI circuit breaker is OPEN; returning friendly fallback.")
+            return FRIENDLY_FALLBACK_MESSAGE
 
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json"
-        }
+        formatted_messages = self._format_messages(messages)
+        client = self._get_client()
+        max_cap = int(os.getenv('LLM_MAX_TOKENS', '2500'))
+        effective_max_tokens = min(int(max_tokens), max_cap)
 
         last_error = None
-        for model_name in self.candidate_models:
-            payload = {
-                "model": model_name,
-                "messages": formatted_messages,
-                "max_tokens": max_tokens,
-                "temperature": 0.7
-            }
+        for attempt in range(self.max_retries + 1):
             try:
-                response = requests.post(
-                    self.base_url,
-                    headers=headers,
-                    json=payload,
-                    timeout=30
+                response = client.chat.completions.create(
+                    model=self.model,
+                    messages=formatted_messages,
+                    max_tokens=effective_max_tokens,
+                    temperature=0.7,
                 )
-                if response.status_code == 200:
-                    data = response.json()
-                    choices = data.get("choices", [])
-                    if choices and "message" in choices[0]:
-                        return choices[0]["message"].get("content", "")
-                elif response.status_code == 401:
-                    logger.error(f"Grok API authentication failed: {response.text}")
-                    return "Grok authentication failed. Please verify your xAI / GROK_API_KEY in .env."
-                else:
-                    logger.warning(f"Grok model {model_name} returned status {response.status_code}: {response.text}. Trying next fallback...")
-                    last_error = response.text
-                    continue
-            except Exception as e:
-                last_error = e
-                logger.warning(f"Grok model {model_name} network error: {e}. Trying next fallback...")
-                continue
+                choices = getattr(response, "choices", None) or []
+                if choices and getattr(choices[0], "message", None):
+                    self.circuit_breaker.record_success()
+                    return choices[0].message.content or ""
+            except Exception as exc:
+                last_error = exc
+                logger.warning(f"xAI Grok attempt {attempt + 1} failed: {exc}")
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (2 ** attempt))
 
-        logger.error(f"All Grok models failed. Last error: {last_error}")
-        return "I apologize, but I am currently unable to reach xAI Grok. Please verify your GROK_API_KEY or internet connection."
+        self.circuit_breaker.record_failure()
+        logger.error(f"xAI Grok failed after {self.max_retries + 1} attempts: {last_error}")
+        return FRIENDLY_FALLBACK_MESSAGE
 
+
+# Backward-compatible alias
+GrokLLMProvider = XaiLLMProvider

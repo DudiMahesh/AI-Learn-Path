@@ -30,7 +30,15 @@ export default function AIChat({ conversationId, messages: initialMessages = [],
     try {
       const res = await ragService.sendChat(conversationId, msg, userContext)
       const data = res.data || res
-      const aiMsg = { role: 'assistant', content: data.answer || 'Sorry, I could not generate a response.', sources: data.sources || [], created_at: new Date().toISOString() }
+      const aiMsg = {
+        role: 'assistant',
+        id: data.message_id,
+        content: data.answer || 'Sorry, I could not generate a response.',
+        sources: data.sources || [],
+        low_confidence: Boolean(data.low_confidence),
+        confidence_note: data.confidence_note || null,
+        created_at: new Date().toISOString()
+      }
       setMessages(prev => [...prev, aiMsg])
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'I encountered an error. Please try again.', sources: [], created_at: new Date().toISOString() }])

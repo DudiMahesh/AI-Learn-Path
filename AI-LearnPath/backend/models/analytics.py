@@ -68,3 +68,29 @@ class UserSettings(db.Model):
     settings = db.Column(db.JSON)
 
     def to_dict(self): return {"id": self.id, "user_id": self.user_id, "settings": self.settings}
+
+
+class AdaptiveDecisionLog(db.Model):
+    __tablename__ = 'adaptive_decision_logs'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    assessment_attempt_id = db.Column(db.Integer, nullable=True)
+    score = db.Column(db.Float, nullable=False)
+    strategy = db.Column(db.String(40), default='threshold')
+    action = db.Column(db.String(80), nullable=False)
+    outcome_score = db.Column(db.Float, nullable=True)
+    outcome_improved = db.Column(db.Boolean, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "assessment_attempt_id": self.assessment_attempt_id,
+            "score": self.score,
+            "strategy": self.strategy,
+            "action": self.action,
+            "outcome_score": self.outcome_score,
+            "outcome_improved": self.outcome_improved,
+            "created_at": self.created_at.isoformat(),
+        }

@@ -1,12 +1,21 @@
 import React, { useState } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, ThumbsUp, ThumbsDown, AlertTriangle } from 'lucide-react'
 import SourceReference from './SourceReference'
 import { synthesizeVectorDiagram } from '../../utils/vectorDiagramSynthesizer'
 import { renderMathPart } from '../../utils/mathUtils'
+import { ragService } from '../../services/ragService'
 
 export default function ChatMessage({ message }) {
   const [copied, setCopied] = useState(false)
+  const [feedback, setFeedback] = useState(null)
   const isUser = message.role === 'user'
+
+  const handleFeedback = async (rating) => {
+    setFeedback(rating)
+    try {
+      await ragService.submitFeedback(message.id || null, rating)
+    } catch {}
+  }
 
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content)
@@ -66,12 +75,30 @@ export default function ChatMessage({ message }) {
             {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
           </button>
         </div>
+        {message.low_confidence && (
+          <div className="mt-2 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-1.5">
+            <AlertTriangle size={13} className="flex-shrink-0" />
+            <span>{message.confidence_note || 'Low confidence — please verify against your textbook and cited sources.'}</span>
+          </div>
+        )}
         {message.sources && message.sources.length > 0 && (
           <div className="pl-1"><SourceReference sources={message.sources} /></div>
         )}
-        {message.created_at && (
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 pl-1">{new Date(message.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p>
-        )}
+        <div className="flex items-center gap-3 mt-1 pl-1">
+          {message.created_at && (
+            <p className="text-[11px] text-gray-400 dark:text-gray-500">{new Date(message.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p>
+          )}
+          <div className="flex items-center gap-1">
+            <button onClick={() => handleFeedback(1)} title="Helpful"
+              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-[#1e2530] ${feedback === 1 ? 'text-emerald-500' : 'text-gray-400'}`}>
+              <ThumbsUp size={12} />
+            </button>
+            <button onClick={() => handleFeedback(-1)} title="Needs improvement"
+              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-[#1e2530] ${feedback === -1 ? 'text-red-500' : 'text-gray-400'}`}>
+              <ThumbsDown size={12} />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )

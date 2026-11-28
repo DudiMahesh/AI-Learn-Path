@@ -22,11 +22,12 @@ def get_pipeline():
     global _pipeline_instance
     if _pipeline_instance is None:
         try:
-            emb_provider = get_embedding_provider('chroma_default')
+            emb_provider_name = os.getenv('EMBEDDING_PROVIDER', 'sentence_transformer')
+            emb_provider = get_embedding_provider(emb_provider_name)
             vec_store = get_vector_store()
             retriever = RAGRetriever(vec_store, emb_provider)
             prompt_builder = PromptBuilder()
-            provider_name = os.getenv('LLM_PROVIDER', 'groq')
+            provider_name = os.getenv('LLM_PROVIDER', 'xai')
             llm_provider = get_llm_provider(provider_name)
             
             _pipeline_instance = RAGPipelineService(

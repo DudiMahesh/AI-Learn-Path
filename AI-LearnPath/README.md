@@ -47,18 +47,19 @@ Traditional online learning platforms provide a one-size-fits-all approach to ed
 5. Generate a personalized, prerequisite-aware learning roadmap
 6. Continuously adapt the roadmap as the student progresses
 7. Provide a RAG-powered AI assistant grounded in the platform's knowledge base
+8. Deliver a NEET (UG) 2026 preparation suite (unit textbooks, +4/-1 NTA-pattern assessments, PYQ/model papers, and subject tutor)
 
 ---
 
 ## 💡 Solution Overview
 
 ```
-New User → Registration → Career Goal → Profile Setup → Diagnostic Quiz
+New User → Registration → Career / NEET Goal → Profile Setup → Diagnostic Quiz
          → Random Forest (Skill Prediction) → K-Means (Learning Profile)
-         → Skill Gap Analysis → TF-IDF + Cosine (Recommendations)
-         → Personalized Learning Path → Learning → Assessment
-         → Adaptive Engine → Updated Path → RAG Learning Assistant
-         → Grounded Explanations with Source References
+         → Skill Gap Analysis → TF-IDF / Hybrid (Recommendations)
+         → Personalized Learning Path → Learning & NEET Suite → Assessment (+4/-1 or %)
+         → Adaptive Engine → Updated Path → RAG Learning Assistant (xAI Grok)
+         → Grounded Explanations with Source References & Confidence Check
 ```
 
 ---
@@ -68,7 +69,7 @@ New User → Registration → Career Goal → Profile Setup → Diagnostic Quiz
 ### NEET (UG) 2026 Medical Entrance Suite
 - **Single-Page PDF Study Material Reader** — Dark theme (`#323232`), A4 paper sheet canvas, 16px custom scrollbar, floating zoom toolbar (50%–200%), and bottom navigation pill.
 - **20-Unit Syllabus & Sub-Topic Checklist** — Interactive slide-out drawer tracking completion of all 20 units and individual concepts with progress counters.
-- **Unit Mastery Quizzes (10+ Questions/Unit)** — Dedicated chapter quizzes with instant evaluation, explanations, and $\ge 70\%$ unit completion unlocks.
+- **Unit Mastery Quizzes (10+ Questions/Unit)** — Dedicated chapter quizzes with instant evaluation, explanations, and >= 70% unit completion unlocks.
 - **Official NEET Previous Year Papers (PYQs)** — Authentic NTA papers for 2024 (Code Q1), 2023 (Code E1), 2022 (Code T4), and 2021 (Code M1).
 - **50-Question Model Practice Papers** — Full 50-question examination tests for Physics, Chemistry, Biology (Botany & Zoology), and Grand Mocks.
 - **Dedicated NEET AI Tutor** — Subject-specialized chat assistant for Physics numericals, Chemistry reaction mechanisms, and Biology NCERT concepts.
@@ -123,7 +124,7 @@ New User → Registration → Career Goal → Profile Setup → Diagnostic Quiz
             │                            ↓           ↓
             │                         Retrieval ←───┘
             │                            ↓
-            │                      Gemini LLM
+            │                      xAI Grok LLM
             │                            ↓
             └──────────────┬─────────────┘
                            ↓
@@ -140,7 +141,7 @@ New User → Registration → Career Goal → Profile Setup → Diagnostic Quiz
 | **Backend** | Python, Flask 3.0, Flask-CORS, Flask-JWT-Extended |
 | **Database** | PostgreSQL (NeonDB cloud) / SQLAlchemy ORM |
 | **ML** | scikit-learn, Pandas, NumPy, joblib |
-| **RAG** | ChromaDB, Google Gemini (embeddings + LLM), sentence-transformers (fallback) |
+| **RAG** | ChromaDB, xAI Grok (`openai` SDK), sentence-transformers (embeddings) |
 | **Auth** | JWT, bcrypt password hashing |
 | **Deployment** | Vercel (frontend), Render (backend), NeonDB (database) |
 | **Version Control** | Git + GitHub |
@@ -161,7 +162,7 @@ New User → Registration → Career Goal → Profile Setup → Diagnostic Quiz
 **Output:** Skill category (Beginner / Intermediate / Advanced)
 
 **Training:** Trained on synthetic student data (clearly documented as synthetic).
-See `ml/random_forest/train_rf.py` for training pipeline.
+See `ml/train_random_forest.py` (or `ml/random_forest/train_rf.py`) for training pipeline, and `docs/ml_models.md` for generator assumptions.
 
 **Evaluation Metrics:** Accuracy, Precision, Recall, F1-Score (on held-out test set)
 
@@ -239,31 +240,31 @@ Text Cleaning
     ↓
 Text Chunking (512 tokens, 50 token overlap)
     ↓
-Embeddings (Gemini / sentence-transformers)
+Embeddings (sentence-transformers / optional xAI)
     ↓
 ChromaDB (persistent vector store)
     ↓
-Similarity Search (cosine similarity, score threshold 0.3)
+Similarity Search (cosine similarity, env-configurable threshold)
     ↓
-Top-K Chunks + Metadata Filtering
+Top-K Chunks + Metadata Filtering (+ optional cross-encoder rerank)
     ↓
 Prompt Construction (system prompt + context + history + query)
     ↓
-LLM (Gemini 1.5 Flash)
+LLM (xAI Grok via OpenAI-compatible API)
     ↓
-Grounded Answer + Source References
+Grounded Answer + Post-Generation Groundedness Check + Source References
 ```
 
 ### Hallucination Control
-- Minimum relevance score threshold (0.3): if no chunks meet threshold → fallback message
-- System prompt instructs LLM not to fabricate platform-specific facts
+- Minimum relevance score threshold (`RAG_MIN_SCORE`, default `0.3`): if no chunks meet threshold → fallback message
+- Post-generation groundedness overlap check: flags low-confidence answers with a verification note
+- Thumbs up/down user feedback stored in `rag_feedback`, plus unanswered/low-confidence query logging in `rag_unanswered_queries`
 - Source references displayed for transparency
-- Clearly distinguished: knowledge-base answers vs general explanations
 
 ### Modularity
-- `EmbeddingProvider` abstract interface → swap providers via `EMBEDDING_PROVIDER` env var
+- `EmbeddingProvider` abstract interface → swap providers via `EMBEDDING_PROVIDER` env var (`sentence_transformer` default)
 - `VectorStore` abstract interface → swap from ChromaDB to FAISS without app changes
-- `LLMProvider` abstract interface → swap from Gemini to OpenAI via `LLM_PROVIDER` env var
+- `LLMProvider` abstract interface → `XaiLLMProvider` (xAI Grok) via `LLM_PROVIDER=xai` and `LLM_MODEL` env var
 
 ---
 
@@ -380,8 +381,8 @@ CRUD /api/admin/courses           Course management
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/AI-LearnPath.git
-cd AI-LearnPath
+git clone https://github.com/<your-github-username>/AI-Learn-Path.git
+cd AI-Learn-Path/AI-LearnPath
 ```
 
 ### 2. Database Setup
@@ -450,16 +451,16 @@ npm run dev
 ```
 DATABASE_URL=postgresql://user:password@host/dbname
 JWT_SECRET=your-super-secret-jwt-key-min-32-chars
-LLM_PROVIDER=gemini
-LLM_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-1.5-flash
-LLM_MODEL=gemini-1.5-flash
-EMBEDDING_PROVIDER=gemini
-GEMINI_EMBEDDING_MODEL=models/text-embedding-004
-EMBEDDING_MODEL=models/text-embedding-004
+LLM_PROVIDER=xai
+XAI_API_KEY=your-xai-api-key
+XAI_BASE_URL=https://api.x.ai/v1
+LLM_MODEL=grok-3-mini
+EMBEDDING_PROVIDER=sentence_transformer
+EMBEDDING_MODEL=all-MiniLM-L6-v2
 VECTOR_DB_PATH=./rag/chroma_db
 FLASK_ENV=development
 FLASK_DEBUG=True
+CORS_ORIGINS=http://localhost:5173
 ```
 
 ### Frontend (`frontend/.env.local`)
@@ -469,16 +470,16 @@ VITE_API_BASE_URL=http://localhost:5000
 
 > ⚠️ **Never commit `.env` files to Git.** They are in `.gitignore`.
 
-### Getting API Keys (Free Tier)
+### Getting API Keys
 
-**Google Gemini (LLM + Embeddings):**
-1. Visit [ai.google.dev](https://ai.google.dev)
-2. Create a project → Get API key
-3. Set `LLM_API_KEY` and optionally `EMBEDDING_API_KEY`
+**xAI Grok (LLM):**
+1. Visit [console.x.ai](https://console.x.ai)
+2. Create an API key
+3. Set `XAI_API_KEY`, `XAI_BASE_URL=https://api.x.ai/v1`, and `LLM_MODEL` in your environment
 
 **Without any API key:**
 - Set `EMBEDDING_PROVIDER=sentence_transformer` (uses local model, no API key needed)
-- Set `LLM_PROVIDER=gemini` but leave `LLM_API_KEY` empty → RAG returns informative fallback message
+- Leave `XAI_API_KEY` empty → RAG returns a friendly fallback message while quizzes, learning paths, and recommendations continue working normally
 
 ---
 
@@ -552,7 +553,7 @@ python run_tests.py
 
 ### 2. ML Model Benchmark Suite
 ```bash
-# Evaluates Random Forest and KMeans models (Segregated Synthetic & Real Cohorts):
+# Evaluates Random Forest and KMeans models on synthetic benchmark data:
 python ml/evaluate_models.py
 ```
 - Full benchmark report: [`docs/ML_BENCHMARK_RESULTS.md`](docs/ML_BENCHMARK_RESULTS.md)
@@ -613,27 +614,24 @@ Alternatively, use ChromaDB Cloud or migrate to a cloud-compatible vector DB.
 
 ---
 
-## ⚠️ Limitations
+## 🌐 Live Deployment
+- **Frontend (Vercel):** `<fill-in-your-vercel-url>`
+- **Backend (Render):** `<fill-in-your-render-url>`
+- **Database (NeonDB):** Managed PostgreSQL (do not expose connection string)
+- **Deployment Checklist:** See [`docs/DEPLOY_CHECKLIST.md`](docs/DEPLOY_CHECKLIST.md) for new environment variables, ChromaDB index rebuild steps, and rollback notes.
 
-1. **Synthetic Training Data:** Random Forest and K-Means are trained on synthetic data. Model quality improves significantly with real user data.
+---
 
-2. **Recommendation Quality:** TF-IDF recommendations depend on the quality and richness of course metadata. More detailed course descriptions improve recommendation accuracy.
+## ⚠️ Limitations (Current Honest State)
 
-3. **K-Means Cluster Interpretation:** Cluster labels are assigned by centroid analysis but may shift if the training data distribution changes. Revalidate clusters when retraining.
-
-4. **RAG Quality:** The AI Learning Assistant's answer quality depends on: (a) the quality of indexed knowledge documents, (b) the relevance of retrieved chunks, and (c) the LLM's instruction-following ability.
-
-5. **LLM Hallucinations:** Despite RAG safeguards, LLMs can still generate inaccurate information. The system implements score thresholds and system prompt constraints, but human review is recommended for critical learning content.
-
-6. **Career Readiness is an Estimate:** Career readiness percentages are estimates based on assessment scores and activity data. They do not guarantee employment outcomes.
-
-7. **Small Knowledge Base:** The initial knowledge base contains sample documents. The system improves as more learning content is indexed by admins.
-
-8. **Adaptive Engine:** The current adaptive rules are heuristic (threshold-based). A more sophisticated model (e.g., multi-armed bandit or deep RL) would improve adaptation quality.
-
-9. **No Real-Time Collaboration:** The platform is designed for individual learning. Multi-user or collaborative features are not implemented.
-
-10. **No Mobile App:** The platform is a web application with a responsive design. Native mobile apps are not included.
+See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) for the full breakdown. Summary:
+1. **Synthetic Training Data — Reduced (Mechanism Built) / Still Open (Data):** Improved correlated/noisy generator + `ml/export_real_data.py` & `ml/retrain_from_real_data.py` (`N >= 200`); real student data collection remains external.
+2. **Recommendation Quality — Reduced:** Added skill synonym map + optional hybrid TF-IDF + embedding recommender (`USE_HYBRID_RECOMMENDER=False` default).
+3. **K-Means Cluster Interpretation — Reduced:** Added `k=2..6` silhouette/elbow evaluation, seed-stability ARI, versioned label map, and centroid-shift warnings.
+4. **RAG & Hallucinations — Reduced (Inherent LLM Risk Still Open):** Env-configurable retrieval, optional cross-encoder rerank, index embedding-model safety check, post-generation groundedness check + low-confidence note, thumbs up/down DB feedback, KB coverage report, and unanswered query logging.
+5. **Career Readiness & Adaptive Engine — Reduced:** Readiness returns a range, confidence label, inputs used, and UI disclaimer; adaptive thresholds centralized with optional Thompson-sampling (`USE_THOMPSON_SAMPLING=False` default) and decision/outcome logging.
+6. **NEET Content Licensing — Reduced (Decision Open):** Added `source_basis` metadata and UI notice; replacing/licensing third-party-patterned items requires project-owner decision.
+7. **No Real-Time Collaboration / Native Mobile App — Still Open (Future Work):** Responsive web UI + basic PWA manifest added; multi-user collaboration and native apps remain out of scope.
 
 ---
 
@@ -723,12 +721,14 @@ AI-LearnPath/
 │   └── init_db.py              # DB initialization script
 │
 ├── docs/                       # Documentation
-│   ├── architecture.md
-│   ├── database.md
-│   ├── ml_models.md
-│   ├── rag_pipeline.md
-│   ├── api.md
-│   └── deployment.md
+│   ├── WORKSPACE_RULES.md
+│   ├── ML_BENCHMARK_RESULTS.md
+│   ├── RAG_EVALUATION_RESULTS.md
+│   ├── LIMITATIONS_AUDIT.md
+│   ├── LIMITATIONS.md
+│   ├── DEPLOY_CHECKLIST.md
+│   ├── SECURITY.md
+│   └── ml_models.md
 │
 ├── tests/                      # Test suite
 ├── README.md

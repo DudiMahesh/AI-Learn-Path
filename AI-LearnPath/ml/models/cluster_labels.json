@@ -1,14 +1,15 @@
 {
-  "1": {
-    "label": "Foundations Learner",
-    "description": "Prioritizes core NCERT concept grounding and prerequisite reinforcement."
-  },
+  "version": "1.1.0",
   "0": {
-    "label": "Skill Builder",
-    "description": "Balanced practice with targeted question drills and speed calibration."
+    "label": "Foundation Learner",
+    "description": "Focuses on core fundamentals."
   },
   "2": {
-    "label": "Advanced Specialist",
-    "description": "High-yield rank boosting with tricky mock assessments and timing optimization."
+    "label": "Skill Builder",
+    "description": "Strengthens applied problem solving."
+  },
+  "1": {
+    "label": "Advanced Learner",
+    "description": "Ready for advanced topics and mocks."
   }
 }

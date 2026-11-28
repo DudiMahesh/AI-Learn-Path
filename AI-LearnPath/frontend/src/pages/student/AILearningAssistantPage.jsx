@@ -9,7 +9,7 @@ export default function AILearningAssistantPage() {
   const [conversations, setConversations] = useState([])
   const [activeConvId, setActiveConvId] = useState(null)
   const [messages, setMessages] = useState([])
-  const [showSidebar, setShowSidebar] = useState(true)
+  const [showSidebar, setShowSidebar] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true))
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -66,9 +66,13 @@ export default function AILearningAssistantPage() {
   if (loading) return <div className="flex justify-center items-center h-96"><LoadingSpinner /></div>
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] -mx-6 -my-6">
+    <div className="relative flex h-[calc(100vh-4rem)] -m-4 sm:-m-6 lg:-m-8 overflow-hidden">
+      {/* Mobile backdrop when sidebar open */}
+      {showSidebar && (
+        <div className="fixed inset-0 bg-black/40 z-20 md:hidden" onClick={() => setShowSidebar(false)} />
+      )}
       {/* Sidebar */}
-      <div className={`flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 overflow-hidden ${showSidebar ? 'w-64' : 'w-0'}`}>
+      <div className={`fixed md:static inset-y-0 left-0 z-30 flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 overflow-hidden ${showSidebar ? 'w-64 translate-x-0' : 'w-0 -translate-x-full md:translate-x-0'}`}>
         <div className="h-full p-4 w-64">
           <h2 className="text-sm font-semibold text-slate-800 dark:text-white mb-4 px-1">Conversations</h2>
           <ConversationSidebar

@@ -29,8 +29,17 @@ def get_dashboard():
     user_skills = UserSkill.query.filter_by(user_id=user.id).all()
     skill_score = sum(us.proficiency_score for us in user_skills) / len(user_skills) if user_skills else None
     
-    # Activities
-    recent_activity = [a.to_dict() for a in LearningActivity.query.filter_by(user_id=user.id).order_by(LearningActivity.created_at.desc()).limit(5).all()]
+    # Activities & measured study time
+    all_activities = LearningActivity.query.filter_by(user_id=user.id).order_by(LearningActivity.created_at.desc()).all()
+    recent_activity = [a.to_dict() for a in all_activities[:5]]
+    total_minutes = sum(float(a.duration_minutes or 0) for a in all_activities)
+    if total_minutes > 0:
+        active_days = max(1, len({a.created_at.date() for a in all_activities if a.created_at}))
+        daily_study_time_avg = round((total_minutes / 60.0) / active_days, 2)
+        study_time_source = "measured"
+    else:
+        daily_study_time_avg = 0.0
+        study_time_source = "self_reported"
     
     # Profile
     cluster = ClusterAssignment.query.filter_by(user_id=user.id).order_by(ClusterAssignment.created_at.desc()).first()
@@ -49,8 +58,9 @@ def get_dashboard():
         "completed_topics": completed_topics,
         "total_topics": total_topics,
         "skill_score": skill_score,
-        "daily_study_time_avg": 2.5, # mocked
-        "current_streak": 3, # mocked
+        "daily_study_time_avg": daily_study_time_avg,
+        "study_time_source": study_time_source,
+        "current_streak": len({a.created_at.date() for a in all_activities if a.created_at}) if all_activities else 0,
         "learning_profile": cluster.to_dict() if cluster else None,
         "recent_activity": recent_activity,
         "top_recommendations": recs,
