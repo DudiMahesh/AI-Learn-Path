@@ -38,9 +38,12 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
-  const login = (newToken, userData) => {
+  const login = (newToken, userData, refreshToken = null) => {
     localStorage.setItem('token', newToken);
     localStorage.setItem('user_data', JSON.stringify(userData));
+    if (refreshToken) {
+      localStorage.setItem('refresh_token', refreshToken);
+    }
     setToken(newToken);
     setUser(userData);
     api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
@@ -48,6 +51,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('refresh_token');
     localStorage.removeItem('user_data');
     setToken(null);
     setUser(null);

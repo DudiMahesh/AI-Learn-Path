@@ -1,25 +1,57 @@
 import re
 
 
+COMMON_WEAK_PASSWORDS = {
+    'password', 'password123', '12345678', '123456789', '1234567890',
+    'qwerty123', 'admin123', 'letmein1', 'welcome1', 'iloveyou1', 'abc12345',
+}
+
+
 def validate_email(email):
     if not isinstance(email, str):
         return False
-    return re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email.strip()) is not None
+    cleaned = email.strip()
+    if len(cleaned) > 255:
+        return False
+    return re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned) is not None
 
 
 def validate_password(password):
-    return isinstance(password, str) and len(password) >= 8
+    return isinstance(password, str) and 8 <= len(password) <= 128
 
 
-def validate_registration(data):
+def validate_password_strength(password, require_strong=True):
+    """Validate password length, common-password rejection, and complexity rules."""
+    if not isinstance(password, str) or len(password) < 8:
+        return False, "Password must be at least 8 characters"
+    if len(password) > 128:
+        return False, "Password must not exceed 128 characters"
+    if not require_strong:
+        return True, ""
+    if password.strip().lower() in COMMON_WEAK_PASSWORDS:
+        return False, "Password is too common; please choose a stronger password"
+    if not re.search(r"[A-Z]", password):
+        return False, "Password must include at least one uppercase letter"
+    if not re.search(r"[a-z]", password):
+        return False, "Password must include at least one lowercase letter"
+    if not re.search(r"\d", password):
+        return False, "Password must include at least one number"
+    if not re.search(r"[^A-Za-z0-9\s]", password):
+        return False, "Password must include at least one special character"
+    return True, ""
+
+
+def validate_registration(data, require_strong_password=True):
     if not isinstance(data, dict) or not data.get('email') or not data.get('password') or not data.get('name'):
         return False, "Missing required fields (name, email, password)"
     if not validate_email(data['email']):
         return False, "Invalid email format"
-    if not validate_password(data['password']):
-        return False, "Password must be at least 8 characters"
-    if not isinstance(data['name'], str) or len(data['name'].strip()) < 1:
-        return False, "Invalid name"
+    ok_pw, msg_pw = validate_password_strength(data['password'], require_strong=require_strong_password)
+    if not ok_pw:
+        return False, msg_pw
+    name = data['name'].strip() if isinstance(data['name'], str) else ''
+    if len(name) < 2 or len(name) > 100:
+        return False, "Name must be between 2 and 100 characters"
     return True, ""
 
 

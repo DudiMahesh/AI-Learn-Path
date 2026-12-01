@@ -28,21 +28,37 @@ const RegisterPage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const passwordChecks = {
+    length: formData.password.length >= 8,
+    upper: /[A-Z]/.test(formData.password),
+    lower: /[a-z]/.test(formData.password),
+    number: /\d/.test(formData.password),
+    special: /[^A-Za-z0-9\s]/.test(formData.password),
+  };
+  const passedCount = Object.values(passwordChecks).filter(Boolean).length;
+  const isStrongPassword = passedCount === 5;
+  const strengthLabel = passedCount <= 2 ? 'Weak' : passedCount <= 4 ? 'Fair' : 'Strong';
+  const strengthColor = passedCount <= 2 ? 'bg-red-500' : passedCount <= 4 ? 'bg-amber-500' : 'bg-emerald-500';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.name.trim().length < 2) { setError("Full name must be at least 2 characters"); return; }
     if (formData.password !== formData.confirmPassword) { setError("Passwords do not match"); return; }
-    if (formData.password.length < 6) { setError("Password must be at least 6 characters"); return; }
-    
+    if (!isStrongPassword) {
+      setError("Password must be at least 8 characters and include uppercase, lowercase, number, and special character.");
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
     try {
       const data = await authService.register({
-        name: formData.name, email: formData.email, password: formData.password,
+        name: formData.name.trim(), email: formData.email.trim().toLowerCase(), password: formData.password,
         career: formData.careerGoal, skill_level: formData.skillLevel,
         daily_study_time: parseInt(formData.dailyStudyTime) || 2,
       });
-      login(data.token, data.user);
+      login(data.token, data.user, data.refresh_token);
       navigate('/onboarding');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create account. Email may already be in use.');
@@ -134,6 +150,27 @@ const RegisterPage = () => {
             </div>
           </div>
         </div>
+
+        {formData.password && (
+          <div className="p-3 rounded-lg bg-gray-50 dark:bg-[#151b23] border border-gray-200 dark:border-[#1e2530] space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500 dark:text-gray-400">Password strength</span>
+              <span className={`font-semibold ${passedCount === 5 ? 'text-emerald-600' : passedCount >= 3 ? 'text-amber-600' : 'text-red-500'}`}>
+                {strengthLabel}
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className={`h-full transition-all duration-300 ${strengthColor}`} style={{ width: `${(passedCount / 5) * 100}%` }} />
+            </div>
+            <div className="grid grid-cols-2 gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+              <span className={passwordChecks.length ? 'text-emerald-600 font-medium' : ''}>• 8+ characters</span>
+              <span className={passwordChecks.upper ? 'text-emerald-600 font-medium' : ''}>• Uppercase (A-Z)</span>
+              <span className={passwordChecks.lower ? 'text-emerald-600 font-medium' : ''}>• Lowercase (a-z)</span>
+              <span className={passwordChecks.number ? 'text-emerald-600 font-medium' : ''}>• Number (0-9)</span>
+              <span className={passwordChecks.special ? 'text-emerald-600 font-medium' : ''}>• Special (!@#$...)</span>
+            </div>
+          </div>
+        )}
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Career Path</label>

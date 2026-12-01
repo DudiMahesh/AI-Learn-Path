@@ -29,6 +29,8 @@ class BlackWhiteTestConfig(Config):
     SQLALCHEMY_ENGINE_OPTIONS = {}
     JWT_SECRET_KEY = 'test-secret-bw-suite'
     STRICT_AUTH_ENABLED = True
+    STRONG_PASSWORD_REQUIRED = False
+    AUTH_RATE_LIMIT_ENABLED = False
 
 
 class TestWhiteBoxLogic(unittest.TestCase):

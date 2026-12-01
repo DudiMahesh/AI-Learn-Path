@@ -33,9 +33,12 @@ Run the additive-only SQL migrations in order against your database before enabl
 ### Cost Control & Security Settings
 | Variable | Default | Notes |
 |---|---|---|
-| `STRICT_AUTH_ENABLED` | `False` | Set `True` once all real users have valid passwords |
-| `AUTH_RATE_LIMIT_ENABLED` | `False` | Set `True` to enable login/register rate limiting |
-| `AUTH_RATE_LIMIT_PER_MIN` | `20` | Max auth attempts per IP per minute |
+| `STRICT_AUTH_ENABLED` | `True` | Rejects unknown emails, wrong passwords, and email-based role elevation |
+| `STRONG_PASSWORD_REQUIRED` | `True` | Enforces 8+ chars, upper/lower/number/special & common-password check |
+| `AUTH_RATE_LIMIT_ENABLED` | `True` | Enables login/register rate limiting |
+| `AUTH_RATE_LIMIT_PER_MIN` | `10` | Max auth attempts per IP per minute |
+| `LOGIN_MAX_ATTEMPTS` | `5` | Failed login attempts before temporary lockout |
+| `LOGIN_LOCKOUT_SEC` | `900` | Lockout duration in seconds (15 minutes) |
 | `RAG_DAILY_LIMIT` | `50` | Max RAG chat calls per user per day |
 | `RAG_RATE_LIMIT_PER_MIN` | `15` | Max chat requests per IP per minute |
 | `RAG_MAX_TOKENS` / `LLM_MAX_TOKENS` | `2500` | Token cap per completion |

@@ -37,10 +37,13 @@ class Config:
     FLASK_ENV = os.getenv('FLASK_ENV', 'production').strip().lower()
     FLASK_DEBUG = _env_bool('FLASK_DEBUG', default=(FLASK_ENV == 'development'))
 
-    # Auth & Rate Limiting (feature flags OFF/permissive only when explicitly configured)
-    STRICT_AUTH_ENABLED = _env_bool('STRICT_AUTH_ENABLED', default=False)
-    AUTH_RATE_LIMIT_ENABLED = _env_bool('AUTH_RATE_LIMIT_ENABLED', default=False)
-    AUTH_RATE_LIMIT_PER_MIN = int(os.getenv('AUTH_RATE_LIMIT_PER_MIN', '20'))
+    # Auth & Rate Limiting (strong security enabled by default)
+    STRICT_AUTH_ENABLED = _env_bool('STRICT_AUTH_ENABLED', default=True)
+    AUTH_RATE_LIMIT_ENABLED = _env_bool('AUTH_RATE_LIMIT_ENABLED', default=True)
+    AUTH_RATE_LIMIT_PER_MIN = int(os.getenv('AUTH_RATE_LIMIT_PER_MIN', '10'))
+    LOGIN_MAX_ATTEMPTS = int(os.getenv('LOGIN_MAX_ATTEMPTS', '5'))
+    LOGIN_LOCKOUT_SEC = int(os.getenv('LOGIN_LOCKOUT_SEC', '900'))
+    STRONG_PASSWORD_REQUIRED = _env_bool('STRONG_PASSWORD_REQUIRED', default=True)
 
     # LLM & xAI Grok Configuration
     LLM_PROVIDER = os.getenv('LLM_PROVIDER', 'xai')

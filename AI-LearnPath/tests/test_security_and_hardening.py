@@ -26,6 +26,10 @@ class SecurityTestConfig(Config):
     FLASK_ENV = 'production'
     FLASK_DEBUG = False
     STRICT_AUTH_ENABLED = True
+    STRONG_PASSWORD_REQUIRED = True
+    AUTH_RATE_LIMIT_ENABLED = False
+    LOGIN_MAX_ATTEMPTS = 3
+    LOGIN_LOCKOUT_SEC = 60
 
 
 class TestSecurityAndHardening(unittest.TestCase):
@@ -95,6 +99,90 @@ class TestSecurityAndHardening(unittest.TestCase):
 
     def test_flask_debug_defaults_false_in_production(self):
         self.assertFalse(SecurityTestConfig.FLASK_DEBUG)
+
+    def test_strong_password_enforced_on_register_and_role_forced_student(self):
+        # Weak password without special char / uppercase / common password rejected
+        for weak in ["password123", "nouppercase1!", "NOLOWERCASE1!", "NoNumber!", "NoSpecial1"]:
+            resp = self.client.post('/api/auth/register', json={
+                "name": "Test User",
+                "email": "weak@test.com",
+                "password": weak,
+            })
+            self.assertEqual(resp.status_code, 400, f"Weak password '{weak}' should be rejected")
+
+        # Strong password accepted and client-supplied role='admin' is ignored (forced 'student')
+        ok_resp = self.client.post('/api/auth/register', json={
+            "name": "Test User",
+            "email": "strong@test.com",
+            "password": "StrongUser!2026",
+            "role": "admin",
+        })
+        self.assertEqual(ok_resp.status_code, 200)
+        self.assertEqual(ok_resp.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(ok_resp.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(ok_resp.headers.get("X-Frame-Options"), "DENY")
+        user_data = ok_resp.get_json()["data"]["user"]
+        self.assertEqual(user_data["role"], "student")
+        self.assertFalse(user_data["is_admin"])
+
+    def test_login_no_auto_register_no_admin_elevation_and_lockout(self):
+        # Unknown email (even containing 'admin') must fail with 401 and NOT auto-register
+        r_unknown = self.client.post('/api/auth/login', json={
+            "email": "fake_admin@evil.com",
+            "password": "SomePassword!1",
+        })
+        self.assertEqual(r_unknown.status_code, 401)
+        with self.app.app_context():
+            self.assertIsNone(User.query.filter_by(email="fake_admin@evil.com").first())
+
+        # Empty password rejected with 400
+        r_empty = self.client.post('/api/auth/login', json={"email": "locktest@test.com", "password": ""})
+        self.assertEqual(r_empty.status_code, 400)
+
+        # Register real user and test brute-force lockout after 3 failed attempts
+        self.client.post('/api/auth/register', json={
+            "name": "Lock User",
+            "email": "locktest@test.com",
+            "password": "ValidPass!2026",
+        })
+        for _ in range(2):
+            r_fail = self.client.post('/api/auth/login', json={"email": "locktest@test.com", "password": "Wrong!1"})
+            self.assertEqual(r_fail.status_code, 401)
+        r_lock = self.client.post('/api/auth/login', json={"email": "locktest@test.com", "password": "Wrong!1"})
+        self.assertEqual(r_lock.status_code, 429)
+
+    def test_change_password_requires_current_and_strong_new_password(self):
+        reg = self.client.post('/api/auth/register', json={
+            "name": "Pw User",
+            "email": "pwchange@test.com",
+            "password": "OldPass!2026",
+        })
+        token = reg.get_json()["data"]["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        bad_cur = self.client.post('/api/auth/change-password', headers=headers, json={
+            "current_password": "WrongOld!2026",
+            "new_password": "NewPass!2026",
+        })
+        self.assertEqual(bad_cur.status_code, 401)
+
+        weak_new = self.client.post('/api/auth/change-password', headers=headers, json={
+            "current_password": "OldPass!2026",
+            "new_password": "weak",
+        })
+        self.assertEqual(weak_new.status_code, 400)
+
+        ok_change = self.client.post('/api/auth/change-password', headers=headers, json={
+            "current_password": "OldPass!2026",
+            "new_password": "NewStrong!2026",
+        })
+        self.assertEqual(ok_change.status_code, 200)
+
+        login_new = self.client.post('/api/auth/login', json={
+            "email": "pwchange@test.com",
+            "password": "NewStrong!2026",
+        })
+        self.assertEqual(login_new.status_code, 200)
 
 
 if __name__ == '__main__':

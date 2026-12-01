@@ -118,6 +118,17 @@ def create_app(config_class=Config):
         except Exception as exc:
             app.logger.warning(f"Startup LLM model check skipped: {exc}")
 
+    @app.after_request
+    def _security_headers(response):
+        from flask import request
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if request.path.startswith("/api/auth"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
+        return response
+
     @app.route('/api/health', methods=['GET'])
     def health_check():
         db_ok = False

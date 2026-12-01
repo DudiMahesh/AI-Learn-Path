@@ -20,16 +20,18 @@ const LoginPage = () => {
     setError('');
 
     try {
-      const data = await authService.login(email, password);
-      login(data.token, data.user);
-      if (data.user?.is_admin || data.user?.role === 'admin') {
+      const data = await authService.login(email.trim().toLowerCase(), password);
+      login(data.token, data.user, data.refresh_token);
+      if (data.user?.is_admin || data.user?.role === 'admin' || data.user?.role === 'super_admin') {
         navigate('/admin');
       } else {
         navigate('/dashboard');
       }
     } catch (err) {
       if (!err.response) {
-        setError('Cannot reach backend server at http://localhost:5000. Please ensure the backend is running.');
+        setError('Cannot reach backend server. Please ensure the backend is running.');
+      } else if (err.response.status === 429) {
+        setError(err.response?.data?.message || 'Too many login attempts. Please wait and try again.');
       } else {
         setError(err.response?.data?.message || 'Invalid email or password.');
       }
