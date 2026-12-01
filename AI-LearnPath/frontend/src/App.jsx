@@ -34,7 +34,6 @@ const CoursePDFViewerPage = lazy(() => import('./pages/student/CoursePDFViewerPa
 const NEETFormulasPage = lazy(() => import('./pages/student/NEETFormulasPage'));
 const NEETQuizPage = lazy(() => import('./pages/student/NEETQuizPage'));
 const NEETAITutorPage = lazy(() => import('./pages/student/NEETAITutorPage'));
-const StudyChapterPage = lazy(() => import('./pages/student/StudyChapterPage'));
 const LessonPage = lazy(() => import('./pages/student/LessonPage'));
 const AssessmentsPage = lazy(() => import('./pages/student/AssessmentsPage'));
 const AssessmentHistoryPage = lazy(() => import('./pages/student/AssessmentHistoryPage'));
@@ -44,7 +43,6 @@ const AIInsightsPage = lazy(() => import('./pages/student/AIInsightsPage'));
 const CareerReadinessPage = lazy(() => import('./pages/student/CareerReadinessPage'));
 const ProgressAnalyticsPage = lazy(() => import('./pages/student/ProgressAnalyticsPage'));
 const ResourcesPage = lazy(() => import('./pages/student/ResourcesPage'));
-const WhatIfLearningPage = lazy(() => import('./pages/student/WhatIfLearningPage'));
 const CalendarPage = lazy(() => import('./pages/student/CalendarPage'));
 const ProfilePage = lazy(() => import('./pages/student/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/student/SettingsPage'));
@@ -134,9 +132,9 @@ function App() {
                 <Route path="/learning-path" element={<Suspended><LearningPathPage /></Suspended>} />
 
                 {/* Courses & NEET Study Suite */}
-                <Route path="/study" element={<Suspended><StudyChapterPage /></Suspended>} />
-                <Route path="/study/:subject" element={<Suspended><StudyChapterPage /></Suspended>} />
-                <Route path="/study/:subject/:chapterId" element={<Suspended><StudyChapterPage /></Suspended>} />
+                <Route path="/study" element={<Navigate to="/courses" replace />} />
+                <Route path="/study/:subject" element={<Navigate to="/courses" replace />} />
+                <Route path="/study/:subject/:chapterId" element={<Navigate to="/courses" replace />} />
                 <Route path="/courses" element={<Suspended><CoursesPage /></Suspended>} />
                 <Route path="/courses/formulas" element={<Suspended><NEETFormulasPage /></Suspended>} />
                 <Route path="/courses/quiz" element={<Suspended><NEETQuizPage /></Suspended>} />
@@ -162,7 +160,7 @@ function App() {
 
                 {/* Extras */}
                 <Route path="/resources" element={<Navigate to="/courses" replace />} />
-                <Route path="/what-if" element={<Suspended><WhatIfLearningPage /></Suspended>} />
+                <Route path="/what-if" element={<Navigate to="/dashboard" replace />} />
                 <Route path="/calendar" element={<Suspended><CalendarPage /></Suspended>} />
 
                 {/* Profile & Settings */}

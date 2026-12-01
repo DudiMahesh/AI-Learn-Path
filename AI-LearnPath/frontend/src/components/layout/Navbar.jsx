@@ -22,7 +22,6 @@ const SEARCH_CATALOGUE = [
   { label: 'Career Readiness',   path: '/career-readiness',       category: 'Pages',     icon: TrendingUp },
   { label: 'Progress Analytics', path: '/progress',               category: 'Pages',     icon: BarChart2 },
   { label: 'Calendar',           path: '/calendar',               category: 'Pages',     icon: Calendar },
-  { label: 'What-If Learning',   path: '/what-if',                category: 'Pages',     icon: Sparkles },
   { label: 'My Profile',         path: '/profile',                category: 'Account',   icon: UserIcon },
   { label: 'Account Settings',   path: '/settings',               category: 'Account',   icon: Settings },
   { label: 'Formula & Cheat Sheets', path: '/courses/formulas',   category: 'Study Tools', icon: FileText },

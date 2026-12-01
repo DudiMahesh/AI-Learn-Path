@@ -1624,39 +1624,6 @@ export default function NEETAITutorPage() {
                 A+
               </button>
             </div>
-
-            <button
-              onClick={() => navigate('/courses/pdf-viewer')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all cursor-pointer shadow-xs"
-              title="Open Fullscreen PDF Study Material"
-            >
-              <BookOpen size={13} className="text-emerald-500" />
-              <span className="hidden sm:inline">Material</span>
-            </button>
-            <button
-              onClick={() => navigate('/courses/formulas')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all cursor-pointer shadow-xs"
-              title="Open Formula Sheets"
-            >
-              <Calculator size={13} className="text-teal-500" />
-              <span className="hidden sm:inline">Formulas</span>
-            </button>
-            <button
-              onClick={() => navigate('/courses/quiz')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-400 hover:bg-amber-300 transition-all cursor-pointer shadow-xs"
-              title="Take Practice Quizzes"
-            >
-              <Trophy size={13} />
-              <span>Quiz</span>
-            </button>
-            <button
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all cursor-pointer shadow-xs"
-              title="Print or Save Study Notes as PDF"
-            >
-              <Printer size={13} className="text-emerald-500" />
-              <span className="hidden md:inline">Print</span>
-            </button>
           </div>
         </div>
 

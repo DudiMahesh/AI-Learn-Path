@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, Map, BookOpen, ClipboardList, 
   Sparkles, MessageSquare, Brain, Target, 
-  BarChart3, Lightbulb, Calendar, Settings,
+  BarChart3, Calendar, Settings,
   GraduationCap, FileText, Award, Pin, X
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -13,7 +13,6 @@ const navSections = [
     title: 'Core Learning',
     items: [
       { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-      { name: 'Chapter Study (Notes)', path: '/study', icon: BookOpen, badge: 'New' },
       { name: 'My Learning Path', path: '/learning-path', icon: Map, badge: 'Active' },
       { name: 'Courses & Guides', path: '/courses', icon: GraduationCap },
       { name: 'Formula Sheets', path: '/courses/formulas', icon: FileText },
@@ -28,7 +27,6 @@ const navSections = [
       { name: 'AI Recommendations', path: '/recommendations', icon: Sparkles, highlight: true },
       { name: 'AI Assistant', path: '/ai-assistant', icon: MessageSquare, badge: 'AI' },
       { name: 'AI Insights', path: '/ai-insights', icon: Brain },
-      { name: 'What-If Learning', path: '/what-if', icon: Lightbulb },
       { name: 'Career Readiness', path: '/career-readiness', icon: Target },
     ]
   },
