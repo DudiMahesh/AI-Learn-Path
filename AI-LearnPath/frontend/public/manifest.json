@@ -1,0 +1,9 @@
+{
+  "name": "AI LearnPath",
+  "short_name": "LearnPath",
+  "description": "AI-powered personalized learning path, skill gap analysis, and NEET (UG) 2026 study assistant.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981"
+}

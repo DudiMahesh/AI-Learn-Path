@@ -40,7 +40,11 @@ export default function CareerReadinessPage() {
     )
   }
 
-  const readiness = Math.round(data.overall_readiness || 0)
+  const readiness = Math.round(data.overall_readiness ?? data.readiness_score ?? 0)
+  const range = Array.isArray(data.readiness_range) ? data.readiness_range : null
+  const confidenceLabel = data.confidence_label || null
+  const inputsUsed = data.inputs_used || null
+  const disclaimer = data.disclaimer || 'Career readiness is an estimate based on your platform progress and assessment scores, not a guarantee of placement or exam rank.'
   const skills = data.skills || []
   const career = data.career || ''
   const strongSkills = skills.filter(s => (s.current || 0) >= (s.required || 70))
@@ -61,6 +65,24 @@ export default function CareerReadinessPage() {
           <h1 className="text-2xl font-bold text-gray-900">Career Readiness</h1>
           {career && <p className="text-sm text-gray-500">Target: <strong className="text-gray-700">{career}</strong></p>}
         </div>
+      </div>
+
+      {/* Estimate Range, Confidence, Inputs & Disclaimer */}
+      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 text-xs text-amber-900 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-3">
+          {range && <span className="font-semibold">Estimated Range: {range[0]}% – {range[1]}%</span>}
+          {confidenceLabel && (
+            <span className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 font-semibold">
+              Confidence: {confidenceLabel}
+            </span>
+          )}
+        </div>
+        {inputsUsed && (
+          <p className="text-amber-800">
+            Inputs used: Progress {inputsUsed.overall_progress_pct ?? 0}%, Assessments {inputsUsed.assessments_completed ?? 0}, Study Hours {inputsUsed.measured_study_hours ?? 0}h
+          </p>
+        )}
+        <p className="text-amber-800">{disclaimer}</p>
       </div>
 
       {/* Hero Card */}

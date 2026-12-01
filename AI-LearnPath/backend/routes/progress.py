@@ -31,11 +31,29 @@ def activity():
 def career_readiness():
     user = get_current_user()
     analytics_data = get_user_analytics(user.id)
-    readiness = min(100, int((analytics_data.get('overall_progress', 0) * 0.6) + (min(analytics_data.get('assessment_count', 0) * 20, 40))))
+    overall_prog = float(analytics_data.get('overall_progress', 0))
+    assess_count = int(analytics_data.get('assessment_count', 0))
+    study_hours = float(analytics_data.get('study_hours_total', 0))
+
+    readiness = min(100, int((overall_prog * 0.6) + (min(assess_count * 20, 40))))
+    margin = 15 if assess_count == 0 else (10 if assess_count < 3 else 6)
+    low = max(0, readiness - margin)
+    high = min(100, readiness + margin)
+    confidence_label = "Low" if assess_count == 0 else ("Medium" if assess_count < 3 else "High")
+
     return success_response({
         "readiness_score": readiness,
-        "overall_progress": analytics_data.get('overall_progress', 0),
-        "assessments_completed": analytics_data.get('assessment_count', 0),
+        "readiness_range": [low, high],
+        "confidence_label": confidence_label,
+        "inputs_used": {
+            "overall_progress_pct": overall_prog,
+            "assessments_completed": assess_count,
+            "completed_topics": analytics_data.get('completed_topics', 0),
+            "measured_study_hours": study_hours,
+        },
+        "disclaimer": "Career/exam readiness is a heuristic estimate based on platform progress and assessments, not a guarantee of exam rank or placement.",
+        "overall_progress": overall_prog,
+        "assessments_completed": assess_count,
         "completed_topics": analytics_data.get('completed_topics', 0),
-        "study_hours": analytics_data.get('study_hours_total', 0)
+        "study_hours": study_hours,
     })

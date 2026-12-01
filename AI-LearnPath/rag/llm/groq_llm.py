@@ -136,3 +136,6 @@ class GroqLLMProvider(LLMProvider):
         logger.error(f"All Groq models failed. Last error: {last_error}")
         return "I apologize, but I am currently unable to reach Groq Cloud. Please verify your GROQ_API_KEY from https://console.groq.com/keys."
 
+
+GroqLLM = GroqLLMProvider
+

@@ -20,8 +20,22 @@ export default function AdminKnowledgeBasePage() {
   const [loading, setLoading] = useState(true)
   const [reindexing, setReindexing] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [coverage, setCoverage] = useState(null)
+  const [unanswered, setUnanswered] = useState([])
 
-  useEffect(() => { loadDocs() }, [])
+  useEffect(() => { loadDocs(); loadHealthPanels() }, [])
+
+  const loadHealthPanels = async () => {
+    try {
+      const cov = await ragService.getKbCoverage()
+      setCoverage(cov?.data || cov)
+    } catch {}
+    try {
+      const unans = await ragService.getUnansweredQueries()
+      const list = unans?.data || unans
+      setUnanswered(Array.isArray(list) ? list : [])
+    } catch {}
+  }
 
   const loadDocs = async () => {
     try {
@@ -140,6 +154,39 @@ export default function AdminKnowledgeBasePage() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Knowledge Base Coverage & Unanswered Queries */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <h3 className="font-semibold text-gray-900 mb-2">Knowledge Base Coverage Gaps</h3>
+          {coverage ? (
+            <div className="space-y-2 text-xs text-gray-600">
+              <p><span className="font-semibold">Indexed files:</span> {coverage.total_files}</p>
+              <p><span className="font-semibold">Missing skills:</span> {coverage.skills?.missing?.length ? coverage.skills.missing.join(', ') : 'None'}</p>
+              <p><span className="font-semibold">Missing topics:</span> {coverage.topics?.missing?.length ? coverage.topics.missing.join(', ') : 'None'}</p>
+              <p><span className="font-semibold">Missing careers:</span> {coverage.careers?.missing?.length ? coverage.careers.missing.join(', ') : 'None'}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-gray-400">Coverage data unavailable.</p>
+          )}
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <h3 className="font-semibold text-gray-900 mb-2">Recent Unanswered / Low-Confidence Queries</h3>
+          {unanswered.length === 0 ? (
+            <p className="text-xs text-gray-400">No unanswered queries logged yet.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-gray-600 max-h-40 overflow-y-auto">
+              {unanswered.slice(0, 10).map((q) => (
+                <li key={q.id} className="flex justify-between gap-2 border-b border-gray-50 pb-1">
+                  <span className="truncate">{q.query}</span>
+                  <span className="text-amber-600 flex-shrink-0">{q.reason}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>

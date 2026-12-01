@@ -4,10 +4,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
-    def __init__(self):
+    def __init__(self, model_name: str = 'all-MiniLM-L6-v2'):
+        self.model_name = model_name
         try:
             from sentence_transformers import SentenceTransformer
-            self.model = SentenceTransformer('all-MiniLM-L6-v2')
+            self.model = SentenceTransformer(model_name)
         except ImportError:
             logger.error("sentence_transformers is not installed.")
             raise ImportError("Please install sentence-transformers to use this provider.")

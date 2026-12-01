@@ -75,6 +75,9 @@ export default function NEETPYQPapersPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-500/20">
             <Award size={13} /> Official NTA Pattern
           </div>
+          <div className="text-xs text-zinc-400 bg-zinc-950/70 border border-zinc-800 rounded-lg px-3 py-2">
+            <span className="font-semibold text-zinc-200">Source &amp; Usage Basis:</span> Academic practice questions aligned with the public NTA NEET (UG) syllabus &amp; pattern. Refer to <span className="text-emerald-400">neet.nta.nic.in</span> for official NTA papers.
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             NEET (UG) Previous Years &amp; Model Question Papers
           </h1>

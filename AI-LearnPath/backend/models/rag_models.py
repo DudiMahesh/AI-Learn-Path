@@ -46,3 +46,41 @@ class RAGRetrievalLog(db.Model):
     score = db.Column(db.Float)
 
     def to_dict(self): return {"id": self.id, "message_id": self.message_id, "chunk_id": self.chunk_id, "score": self.score}
+
+
+class RAGFeedback(db.Model):
+    __tablename__ = 'rag_feedback'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    message_id = db.Column(db.Integer, db.ForeignKey('rag_messages.id'), nullable=True)
+    rating = db.Column(db.Integer, nullable=False)  # 1 = thumbs up, -1 = thumbs down
+    comment = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "message_id": self.message_id,
+            "rating": self.rating,
+            "comment": self.comment,
+            "created_at": self.created_at.isoformat(),
+        }
+
+
+class RAGUnansweredQuery(db.Model):
+    __tablename__ = 'rag_unanswered_queries'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    query = db.Column(db.Text, nullable=False)
+    reason = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "query": self.query,
+            "reason": self.reason,
+            "created_at": self.created_at.isoformat(),
+        }

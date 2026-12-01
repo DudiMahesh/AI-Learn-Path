@@ -10,7 +10,7 @@ import {
 } from './neet50QuestionBanks';
 
 // Transform array format to standard paper question schema
-function mapQuestions(list, prefix) {
+function mapQuestions(list, prefix, sourceBasis = 'Academic / Original Practice Bank (NTA Pattern)') {
   return list.map((item, idx) => ({
     id: `${prefix}_${idx + 1}`,
     num: idx + 1,
@@ -19,7 +19,8 @@ function mapQuestions(list, prefix) {
     question: item.text,
     options: [item.options.A, item.options.B, item.options.C, item.options.D],
     correct: ['A', 'B', 'C', 'D'].indexOf(item.correct),
-    explanation: item.explanation
+    explanation: item.explanation,
+    source_basis: item.source_basis || sourceBasis
   }));
 }
 

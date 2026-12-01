@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Map, BookOpen, ClipboardList, 
   Sparkles, MessageSquare, Brain, Target, 
   BarChart3, Lightbulb, Calendar, Settings,
-  GraduationCap, FileText, Award, Pin
+  GraduationCap, FileText, Award, Pin, X
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -62,22 +62,34 @@ const Sidebar = ({ isPinned = false, onTogglePin = null, onClose = null }) => {
           </div>
         </div>
 
-        {/* Pin / Auto-Hide Indicator & Toggle */}
-        {onTogglePin && (
-          <button
-            type="button"
-            onClick={onTogglePin}
-            title={isPinned ? "Sidebar is Pinned (click to enable Auto-Hide on mouse out)" : "Auto-Hide Active (click to Pin open)"}
-            className={clsx(
-              "p-1.5 rounded-lg text-xs transition-colors cursor-pointer",
-              isPinned
-                ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30"
-                : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            )}
-          >
-            <Pin className={clsx("w-3.5 h-3.5 transition-transform", isPinned ? "rotate-45 fill-current" : "")} />
-          </button>
-        )}
+        {/* Pin / Auto-Hide Indicator & Toggle + Mobile Close */}
+        <div className="flex items-center gap-1">
+          {onTogglePin && (
+            <button
+              type="button"
+              onClick={onTogglePin}
+              title={isPinned ? "Sidebar is Pinned (click to enable Auto-Hide on mouse out)" : "Auto-Hide Active (click to Pin open)"}
+              className={clsx(
+                "p-1.5 rounded-lg text-xs transition-colors cursor-pointer",
+                isPinned
+                  ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30"
+                  : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              )}
+            >
+              <Pin className={clsx("w-3.5 h-3.5 transition-transform", isPinned ? "rotate-45 fill-current" : "")} />
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation"
+              className="md:hidden p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Navigation */}
@@ -93,6 +105,7 @@ const Sidebar = ({ isPinned = false, onTogglePin = null, onClose = null }) => {
                 <NavLink
                   key={item.name}
                   to={item.path}
+                  onClick={() => onClose && onClose()}
                   className={({ isActive }) => clsx(
                     'group flex items-center justify-between px-3 py-2 text-[13px] font-medium rounded-lg transition-colors duration-150',
                     isActive
