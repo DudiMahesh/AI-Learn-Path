@@ -10,7 +10,10 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     adminService.getUsers()
-      .then(data => setUsers(Array.isArray(data) ? data : []))
+      .then(data => {
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])
+        setUsers(list)
+      })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])

@@ -72,6 +72,11 @@ class TestSecurityAndHardening(unittest.TestCase):
     def test_admin_can_access_admin_and_rag_documents_routes(self):
         headers = {'Authorization': f'Bearer {self.admin_token}'}
         self.assertEqual(self.client.get('/api/admin/stats', headers=headers).status_code, 200)
+        users_resp = self.client.get('/api/admin/users', headers=headers)
+        self.assertEqual(users_resp.status_code, 200)
+        users_data = users_resp.get_json()['data']
+        self.assertTrue(any(u['email'] == 'student@test.com' for u in users_data))
+        self.assertTrue(all('password_hash' not in u for u in users_data))
         self.assertEqual(self.client.get('/api/rag/documents', headers=headers).status_code, 200)
 
     def test_refresh_token_returns_new_access_token(self):

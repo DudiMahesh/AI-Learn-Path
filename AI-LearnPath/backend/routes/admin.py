@@ -23,10 +23,22 @@ def stats():
     })
 
 
+@admin_bp.route('/users', methods=['GET'])
+@require_admin
+def list_users():
+    from models import User
+    users = User.query.order_by(User.created_at.desc()).all()
+    return success_response([u.to_dict() for u in users])
+
+
 # Simple mocks for CRUD
 @admin_bp.route('/<resource>', methods=['GET'])
 @require_admin
 def list_resource(resource):
+    if resource == 'courses':
+        from models import Course
+        courses = Course.query.all()
+        return success_response([c.to_dict() for c in courses])
     return success_response([])
 
 
