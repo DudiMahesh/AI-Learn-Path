@@ -123,32 +123,6 @@ export default function CoursesPage() {
         </div>
       </div>
 
-      {/* ── Featured Study Chapter Viewer Banner (Eklavya & Modern Study Portal Style) ── */}
-      <div 
-        onClick={() => navigate('/study')}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0c1a30] via-[#0f2847] to-[#0c1a30] border border-emerald-500/40 p-6 sm:p-7 shadow-xl cursor-pointer group hover:border-emerald-500/80 transition-all"
-      >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
-              <Sparkles size={13} /> Interactive Chapter Study Notes &amp; Textbook
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight group-hover:text-emerald-300 transition-colors">
-              Explore Chapter-wise NEET Notes (Class 11 &amp; 12)
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Read 28+ chapters across Physics, Chemistry, and Biology with NCERT overviews, interactive textbook masterclasses, 3D vector schematics, and worked practice drills.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/30 transition-all group-hover:scale-105 whitespace-nowrap">
-              <span>Open Chapter Study</span>
-              <ArrowRight size={16} />
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* ── Separate Interactive Study Tools Suite ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Tool 1: Formulas */}

@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react'
-import { Users, Search } from 'lucide-react'
+import { Users, Search, Trash2 } from 'lucide-react'
 import { adminService } from '../../services/adminService'
+import { useAuth } from '../../hooks/useAuth'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [deletingId, setDeletingId] = useState(null)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
 
   useEffect(() => {
@@ -17,6 +21,22 @@ export default function AdminUsersPage() {
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])
+
+  const handleDeleteUser = async (targetUser) => {
+    if (!window.confirm(`Remove user account "${targetUser.name}" (${targetUser.email})? This cannot be undone.`)) {
+      return
+    }
+    setDeletingId(targetUser.id)
+    setError('')
+    try {
+      await adminService.deleteUser(targetUser.id)
+      setUsers(prev => prev.filter(u => u.id !== targetUser.id))
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to remove user account.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const filtered = users.filter(u =>
     !search ||
@@ -39,6 +59,12 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
+          {error}
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-12"><LoadingSpinner /></div>
@@ -47,7 +73,7 @@ export default function AdminUsersPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  {['User', 'Email', 'Career Goal', 'Joined', 'Diagnostic', 'Role'].map(h => (
+                  {['User', 'Email', 'Career Goal', 'Joined', 'Diagnostic', 'Role', 'Actions'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -89,6 +115,22 @@ export default function AdminUsersPage() {
                         }`}>
                           {u.is_admin ? 'Admin' : 'Student'}
                         </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        {currentUser?.id !== u.id && u.role !== 'super_admin' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u)}
+                            disabled={deletingId === u.id}
+                            title="Remove user account"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 disabled:opacity-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                            <span>{deletingId === u.id ? 'Removing...' : 'Remove'}</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
                       </td>
                     </tr>
                   )

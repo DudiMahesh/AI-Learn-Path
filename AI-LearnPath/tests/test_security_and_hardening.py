@@ -79,6 +79,39 @@ class TestSecurityAndHardening(unittest.TestCase):
         self.assertTrue(all('password_hash' not in u for u in users_data))
         self.assertEqual(self.client.get('/api/rag/documents', headers=headers).status_code, 200)
 
+    def test_admin_can_delete_student_account_and_not_self(self):
+        student_headers = {'Authorization': f'Bearer {self.student_token}'}
+        admin_headers = {'Authorization': f'Bearer {self.admin_token}'}
+
+        # Student cannot delete any user -> 403
+        self.assertEqual(self.client.delete(f'/api/admin/users/{self.student_id}', headers=student_headers).status_code, 403)
+
+        # Admin cannot delete self -> 400
+        self.assertEqual(self.client.delete(f'/api/admin/users/{self.admin_id}', headers=admin_headers).status_code, 400)
+
+        # Admin can delete student -> 200
+        del_resp = self.client.delete(f'/api/admin/users/{self.student_id}', headers=admin_headers)
+        self.assertEqual(del_resp.status_code, 200)
+        with self.app.app_context():
+            self.assertIsNone(User.query.get(self.student_id))
+
+    def test_profile_update_persists_name_and_preferred_language(self):
+        headers = {'Authorization': f'Bearer {self.student_token}'}
+        put_resp = self.client.put('/api/profile', headers=headers, json={
+            "name": "Updated Student",
+            "preferred_language": "Hindi",
+        })
+        self.assertEqual(put_resp.status_code, 200)
+        put_data = put_resp.get_json()['data']
+        self.assertEqual(put_data['name'], "Updated Student")
+        self.assertEqual(put_data['preferred_language'], "Hindi")
+
+        get_resp = self.client.get('/api/profile', headers=headers)
+        self.assertEqual(get_resp.status_code, 200)
+        get_data = get_resp.get_json()['data']
+        self.assertEqual(get_data['name'], "Updated Student")
+        self.assertEqual(get_data['preferred_language'], "Hindi")
+
     def test_refresh_token_returns_new_access_token(self):
         resp = self.client.post('/api/auth/refresh', headers={'Authorization': f'Bearer {self.student_refresh}'})
         self.assertEqual(resp.status_code, 200)

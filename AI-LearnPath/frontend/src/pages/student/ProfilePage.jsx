@@ -4,13 +4,10 @@ import { useAuth } from '../../hooks/useAuth'
 import api from '../../services/api'
 
 export default function ProfilePage() {
-  const { user, login } = useAuth()
+  const { user, token, login } = useAuth()
   const [form, setForm] = useState({
     name: '',
     preferred_language: 'English',
-    skill_level: 'beginner',
-    daily_study_time: 2,
-    learning_preference: 'visual',
   })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -20,12 +17,20 @@ export default function ProfilePage() {
     if (user) {
       setForm({
         name: user.name || '',
-        preferred_language: user.preferred_language || 'English',
-        skill_level: user.skill_level || 'beginner',
-        daily_study_time: user.daily_study_time || 2,
-        learning_preference: user.learning_preference || 'visual',
+        preferred_language: user.preferred_language || user.settings?.preferred_language || 'English',
       })
     }
+    api.get('/api/profile')
+      .then(res => {
+        const profile = res.data?.data || res.data
+        if (profile && profile.name) {
+          setForm({
+            name: profile.name || '',
+            preferred_language: profile.preferred_language || profile.settings?.preferred_language || 'English',
+          })
+        }
+      })
+      .catch(() => {})
   }, [user])
 
   const update = (key, val) => setForm(f => ({ ...f, [key]: val }))
@@ -35,10 +40,14 @@ export default function ProfilePage() {
     setSaving(true)
     setError('')
     try {
-      const res = await api.put('/api/profile', form)
-      // Update local auth state
-      const updatedUser = { ...user, ...res.data?.user, ...form }
-      localStorage.setItem('user_data', JSON.stringify(updatedUser))
+      const payload = {
+        name: form.name.trim(),
+        preferred_language: form.preferred_language,
+      }
+      const res = await api.put('/api/profile', payload)
+      const serverUser = res.data?.data || res.data?.user || res.data || {}
+      const updatedUser = { ...user, ...serverUser, ...payload }
+      login(token || localStorage.getItem('token'), updatedUser)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (e) {
@@ -99,61 +108,6 @@ export default function ProfilePage() {
                 <option key={l} value={l}>{l}</option>
               ))}
             </select>
-          </div>
-
-          {/* Skill Level */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Self-Assessed Skill Level</label>
-            <div className="grid grid-cols-3 gap-3">
-              {['beginner', 'intermediate', 'advanced'].map(level => (
-                <button key={level} onClick={() => update('skill_level', level)}
-                  className={`py-3 rounded-xl text-sm font-semibold capitalize border-2 transition-all ${
-                    form.skill_level === level
-                      ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
-                      : 'border-gray-200 text-gray-600 hover:border-blue-200 hover:bg-gray-50'
-                  }`}>
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Daily Study Time */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Daily Study Goal: <span className="text-blue-600 font-bold">{form.daily_study_time}h / day</span>
-            </label>
-            <input
-              type="range" min="0.5" max="8" step="0.5" value={form.daily_study_time}
-              onChange={e => update('daily_study_time', parseFloat(e.target.value))}
-              className="w-full accent-blue-600 h-2 cursor-pointer"
-            />
-            <div className="flex justify-between text-xs text-gray-400 mt-1">
-              <span>30 min</span><span>4h</span><span>8h</span>
-            </div>
-          </div>
-
-          {/* Learning Preference */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Learning Style</label>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { key: 'visual', label: 'Visual', desc: 'Diagrams, charts, videos' },
-                { key: 'reading', label: 'Reading', desc: 'Articles, docs, books' },
-                { key: 'practice', label: 'Practice', desc: 'Hands-on exercises' },
-                { key: 'mixed', label: 'Mixed', desc: 'A bit of everything' },
-              ].map(p => (
-                <button key={p.key} onClick={() => update('learning_preference', p.key)}
-                  className={`py-3 px-4 rounded-xl text-left border-2 transition-all ${
-                    form.learning_preference === p.key
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-blue-200 hover:bg-gray-50'
-                  }`}>
-                  <p className={`text-sm font-semibold ${form.learning_preference === p.key ? 'text-blue-700' : 'text-gray-800'}`}>{p.label}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{p.desc}</p>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 

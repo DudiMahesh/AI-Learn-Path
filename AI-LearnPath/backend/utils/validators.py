@@ -50,8 +50,8 @@ def validate_registration(data, require_strong_password=True):
     if not ok_pw:
         return False, msg_pw
     name = data['name'].strip() if isinstance(data['name'], str) else ''
-    if len(name) < 2 or len(name) > 100:
-        return False, "Name must be between 2 and 100 characters"
+    if len(name) < 1 or len(name) > 100:
+        return False, "Name must be between 1 and 100 characters"
     return True, ""
 
 
