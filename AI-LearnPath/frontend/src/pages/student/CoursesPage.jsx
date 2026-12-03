@@ -53,6 +53,139 @@ export default function CoursesPage() {
     duration_hours: 50
   };
 
+  const BIOLOGY_UNIT_COURSES = [
+    {
+      id: 101,
+      title: 'Biology Unit 1: Diversity in Living World',
+      description: 'The Living World, Biological Classification (Five Kingdoms, Viruses, Viroids, Lichens), Plant Kingdom & Animal Kingdom.',
+      category: 'Biology',
+      difficulty: 'beginner',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_1.pdf',
+      format: 'PDF',
+      pages: 12,
+      unit_label: 'Unit 1',
+      topics_count: 4,
+      duration_hours: 6,
+    },
+    {
+      id: 102,
+      title: 'Biology Unit 2: Structural Organisation in Animals and Plants',
+      description: 'Morphology & Anatomy of Flowering Plants, Five Key Plant Families (Malvaceae, Cruciferae, Leguminosae, Compositae, Gramineae), Animal Tissues & Frog Anatomy.',
+      category: 'Biology',
+      difficulty: 'beginner',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_2.pdf',
+      format: 'PDF',
+      pages: 9,
+      unit_label: 'Unit 2',
+      topics_count: 3,
+      duration_hours: 5,
+    },
+    {
+      id: 103,
+      title: 'Biology Unit 3: Cell Structure and Function',
+      description: 'Cell — The Unit of Life (Prokaryotic/Eukaryotic, Endomembrane System), Biomolecules & Enzymes, and Cell Cycle & Cell Division (Mitosis & Meiosis).',
+      category: 'Biology',
+      difficulty: 'intermediate',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_3.pdf',
+      format: 'PDF',
+      pages: 8,
+      unit_label: 'Unit 3',
+      topics_count: 3,
+      duration_hours: 5,
+    },
+    {
+      id: 104,
+      title: 'Biology Unit 4: Plant Physiology',
+      description: 'Photosynthesis in Higher Plants (Z-Scheme, C3/C4, Photorespiration), Respiration in Plants (Glycolysis, TCA, ETS, RQ), and Plant Growth & Development (PGRs).',
+      category: 'Biology',
+      difficulty: 'intermediate',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_4.pdf',
+      format: 'PDF',
+      pages: 9,
+      unit_label: 'Unit 4',
+      topics_count: 3,
+      duration_hours: 5,
+    },
+    {
+      id: 105,
+      title: 'Biology Unit 5: Human Physiology',
+      description: 'Breathing & Exchange of Gases, Body Fluids & Circulation, Excretion, Locomotion & Movement, Neural Control & Coordination, and Chemical Coordination.',
+      category: 'Biology',
+      difficulty: 'intermediate',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_5.pdf',
+      format: 'PDF',
+      pages: 10,
+      unit_label: 'Unit 5',
+      topics_count: 6,
+      duration_hours: 7,
+    },
+    {
+      id: 106,
+      title: 'Biology Unit 6: Reproduction',
+      description: 'Sexual Reproduction in Flowering Plants (Double Fertilisation), Human Reproduction (Gametogenesis, Menstrual Cycle), and Reproductive Health (ART, Contraception).',
+      category: 'Biology',
+      difficulty: 'intermediate',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_6.pdf',
+      format: 'PDF',
+      pages: 8,
+      unit_label: 'Unit 6',
+      topics_count: 3,
+      duration_hours: 5,
+    },
+    {
+      id: 107,
+      title: 'Biology Unit 7: Genetics and Evolution',
+      description: 'Principles of Inheritance & Variation, Molecular Basis of Inheritance (Replication, Transcription, Lac Operon, HGP), and Evolution (Hardy-Weinberg, Human Evolution).',
+      category: 'Biology',
+      difficulty: 'advanced',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_7.pdf',
+      format: 'PDF',
+      pages: 10,
+      unit_label: 'Unit 7',
+      topics_count: 3,
+      duration_hours: 6,
+    },
+    {
+      id: 108,
+      title: 'Biology Unit 8: Biology and Human Welfare',
+      description: 'Human Health and Disease (Pathogens, Immunology, HIV/AIDS, Cancer), Drug Abuse, and Microbes in Human Welfare (STP, Biogas, Biofertilisers).',
+      category: 'Biology',
+      difficulty: 'beginner',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_8.pdf',
+      format: 'PDF',
+      pages: 5,
+      unit_label: 'Unit 8',
+      topics_count: 2,
+      duration_hours: 4,
+    },
+    {
+      id: 109,
+      title: 'Biology Unit 9: Biotechnology and Its Applications',
+      description: 'Recombinant DNA Technology, Cloning Vectors (pBR322), PCR, Bioreactors, GM Crops (Bt Cotton, RNAi), Human Insulin, Gene Therapy, Transgenic Animals & Biopiracy.',
+      category: 'Biology',
+      difficulty: 'advanced',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_9.pdf',
+      format: 'PDF',
+      pages: 4,
+      unit_label: 'Unit 9',
+      topics_count: 2,
+      duration_hours: 4,
+    },
+    {
+      id: 110,
+      title: 'Biology Unit 10: Ecology and Environment',
+      description: 'Organisms and Populations (Growth Models, Interactions), Ecosystem (Productivity, Decomposition, Ecological Pyramids), and Biodiversity & Conservation.',
+      category: 'Biology',
+      difficulty: 'beginner',
+      pdf_url: '/materials/NEET_UG_2026_Biology_Unit_10.pdf',
+      format: 'PDF',
+      pages: 6,
+      unit_label: 'Unit 10',
+      topics_count: 3,
+      duration_hours: 4,
+    },
+  ];
+
   useEffect(() => {
     loadCourses();
   }, []);
@@ -71,10 +204,15 @@ export default function CoursesPage() {
       if (!merged.some(c => (c.title || '').toLowerCase().includes('biology: complete study guide'))) {
         merged.push(DEFAULT_BIOLOGY_COURSE);
       }
+      for (const unitCourse of BIOLOGY_UNIT_COURSES) {
+        if (!merged.some(c => (c.title || '').toLowerCase() === unitCourse.title.toLowerCase())) {
+          merged.push(unitCourse);
+        }
+      }
       setCourses(merged);
     } catch (err) {
       console.error('Failed to load courses:', err);
-      setCourses([DEFAULT_PHYSICS_COURSE, DEFAULT_CHEMISTRY_COURSE, DEFAULT_BIOLOGY_COURSE]);
+      setCourses([DEFAULT_PHYSICS_COURSE, DEFAULT_CHEMISTRY_COURSE, DEFAULT_BIOLOGY_COURSE, ...BIOLOGY_UNIT_COURSES]);
     } finally {
       setLoading(false);
     }

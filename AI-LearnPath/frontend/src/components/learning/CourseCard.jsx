@@ -91,7 +91,7 @@ export default function CourseCard({ course, index = 0, listMode = false }) {
               )}
               {isPdf ? (
                 <span className="flex items-center gap-1 font-semibold text-emerald-500">
-                  <FileText size={12} /> {course.pages || (titleLower.includes('biology') ? 84 : titleLower.includes('chemistry') ? 111 : 76)} Pages ({titleLower.includes('biology') ? 'Units 1–10' : 'Units 1–20'})
+                  <FileText size={12} /> {course.pages || (titleLower.includes('biology') ? 84 : titleLower.includes('chemistry') ? 111 : 76)} Pages ({course.unit_label || (titleLower.includes('biology') ? 'Units 1–10' : 'Units 1–20')})
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
