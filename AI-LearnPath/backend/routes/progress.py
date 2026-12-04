@@ -1,8 +1,8 @@
-from flask import Blueprint
+from flask import Blueprint, request
 from utils.auth import require_auth, get_current_user
-from utils.response import success_response
+from utils.response import success_response, error_response
 from services.progress_service import calculate_overall_progress, get_user_analytics
-from models import LearningActivity
+from models import db, LearningActivity
 
 progress_bp = Blueprint('progress', __name__)
 
@@ -57,3 +57,35 @@ def career_readiness():
         "completed_topics": analytics_data.get('completed_topics', 0),
         "study_hours": study_hours,
     })
+
+@progress_bp.route('/progress/unit-complete', methods=['POST'])
+@require_auth
+def complete_unit():
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
+    subject = str(data.get('subject') or 'physics').strip().lower()
+    unit_id = str(data.get('unit_id') or '').strip()
+    if not unit_id:
+        return error_response("unit_id is required", 400)
+
+    completed = bool(data.get('completed', True))
+    duration_minutes = max(5, int(data.get('duration_minutes') or 30))
+    activity_type = f"unit_completed:{subject}:{unit_id}"
+
+    existing = LearningActivity.query.filter_by(user_id=user.id, activity_type=activity_type).all()
+    if completed:
+        if not existing:
+            db.session.add(LearningActivity(
+                user_id=user.id,
+                activity_type=activity_type,
+                duration_minutes=duration_minutes
+            ))
+            db.session.commit()
+    else:
+        if existing:
+            for row in existing:
+                db.session.delete(row)
+            db.session.commit()
+
+    analytics_data = get_user_analytics(user.id)
+    return success_response(analytics_data)

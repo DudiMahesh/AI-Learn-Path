@@ -2,7 +2,7 @@ import api from './api';
 
 export const assessmentService = {
   getDiagnosticAssessment: () => api.get('/api/assessment/diagnostic').then(r => r.data),
-  startDiagnostic: () => api.post('/api/assessment/diagnostic/start').then(r => r.data),
+  startDiagnostic: (assessmentId) => api.post('/api/assessment/diagnostic/start', assessmentId ? { assessment_id: assessmentId } : {}).then(r => r.data),
   submitDiagnostic: (payload) => {
     const body = Array.isArray(payload) ? { answers: payload } : payload;
     return api.post('/api/assessment/diagnostic/submit', body).then(r => r.data);

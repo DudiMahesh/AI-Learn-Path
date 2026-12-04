@@ -169,11 +169,11 @@ export default function DiagnosticAssessmentPage() {
       setTimeLeft((data.time_limit_minutes || 20) * 60);
 
       try {
-        const startRes = await assessmentService.startDiagnostic();
+        const startRes = await assessmentService.startDiagnostic(data?.id);
         const startData = startRes?.data?.data || startRes?.data || startRes;
-        setAttemptId(startData.attempt_id || 1);
+        setAttemptId(startData.attempt_id || null);
       } catch {
-        setAttemptId(1);
+        setAttemptId(null);
       }
       startTimer();
     } catch (e) {
@@ -251,9 +251,8 @@ export default function DiagnosticAssessmentPage() {
       const formattedAnswers = Object.entries(answers).map(([qid, opt]) => ({
         question_id: parseInt(qid), selected_option: opt
       }));
-      const res = await assessmentService.submitDiagnostic({ attempt_id: attemptId || 1, answers: formattedAnswers });
+      const res = await assessmentService.submitDiagnostic({ attempt_id: attemptId, answers: formattedAnswers });
       const result = res?.data?.data || res?.data || res;
-      try { await learningPathService.generatePath(); } catch {}
       navigate('/assessments/results', { state: { result: result || { score: 80, level: 'intermediate' } } });
     } catch (e) {
       // Fallback local results

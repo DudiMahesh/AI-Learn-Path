@@ -5,10 +5,99 @@ from services.ml_service import run_full_ml_pipeline
 from services.skill_gap_service import calculate_skill_gaps
 from services.learning_path_service import generate_learning_path
 from services.notification_service import create_notification
-from models import db, Assessment, Question, AssessmentAttempt, AssessmentAnswer, UserSkill
+from models import db, Assessment, Question, AssessmentAttempt, AssessmentAnswer, UserSkill, Career
 from datetime import datetime
 
 assessment_bp = Blueprint('assessment', __name__)
+
+DEFAULT_DIAGNOSTIC_QUESTIONS = [
+    {
+        "text": "What is the dimensional formula of Universal Gravitational Constant (G)?",
+        "options": {"A": "[M⁻¹ L³ T⁻²]", "B": "[M¹ L² T⁻¹]", "C": "[M⁰ L² T⁻²]", "D": "[M⁻² L² T⁻¹]"},
+        "correct_option": "A",
+    },
+    {
+        "text": "For a projectile launched at an angle θ with speed u, what angle yields maximum horizontal range?",
+        "options": {"A": "30°", "B": "45°", "C": "60°", "D": "90°"},
+        "correct_option": "B",
+    },
+    {
+        "text": "According to First Law of Thermodynamics, dQ = dU + dW. For an isothermal process of an ideal gas, what is dU?",
+        "options": {"A": "Positive", "B": "Negative", "C": "0", "D": "Depends on volume"},
+        "correct_option": "C",
+    },
+    {
+        "text": "What is the hybridisation of xenon in XeF4 and its molecular geometry?",
+        "options": {"A": "sp³d, T-shaped", "B": "sp³d², Square Planar", "C": "sp³d², Octahedral", "D": "sp³, Tetrahedral"},
+        "correct_option": "B",
+    },
+    {
+        "text": "Which of the following elements has the highest negative electron gain enthalpy?",
+        "options": {"A": "Fluorine (F)", "B": "Chlorine (Cl)", "C": "Bromine (Br)", "D": "Iodine (I)"},
+        "correct_option": "B",
+    },
+    {
+        "text": "In an SN1 nucleophilic substitution reaction of alkyl halides, what intermediate is formed?",
+        "options": {"A": "Carbanion", "B": "Planar Carbocation", "C": "Free Radical", "D": "Carbene"},
+        "correct_option": "B",
+    },
+    {
+        "text": "What is the relation between de Broglie wavelength λ and kinetic energy E for a particle of mass m?",
+        "options": {"A": "λ = h / (2mE)", "B": "λ = h / √(2mE)", "C": "λ = √(2mE) / h", "D": "λ = h / (mE)"},
+        "correct_option": "B",
+    },
+    {
+        "text": "Which gas law states that at equal temperature and pressure, equal volumes of gases contain equal numbers of molecules?",
+        "options": {"A": "Avogadro's Law", "B": "Boyle's Law", "C": "Charles's Law", "D": "Graham's Law"},
+        "correct_option": "A",
+    },
+    {
+        "text": "What is the oxidation state of Chromium in Potassium Dichromate (K2Cr2O7)?",
+        "options": {"A": "+3", "B": "+4", "C": "+6", "D": "+7"},
+        "correct_option": "C",
+    },
+    {
+        "text": "What is the SI unit of Magnetic Flux?",
+        "options": {"A": "Tesla (T)", "B": "Weber (Wb)", "C": "Henry (H)", "D": "Gauss (G)"},
+        "correct_option": "B",
+    },
+]
+
+def _ensure_diagnostic_assessment(user):
+    assessment = None
+    if user and user.career_id:
+        assessment = Assessment.query.filter_by(career_id=user.career_id, type='diagnostic').first()
+    if not assessment:
+        assessment = Assessment.query.filter_by(type='diagnostic').first()
+
+    if not assessment:
+        career = Career.query.first()
+        if not career:
+            career = Career(name='NEET (UG) Medical Aspirant', description='National Eligibility cum Entrance Test (UG)')
+            db.session.add(career)
+            db.session.flush()
+        assessment = Assessment(
+            title='NEET (UG) 2026 Diagnostic Assessment',
+            type='diagnostic',
+            career_id=user.career_id if (user and user.career_id) else career.id
+        )
+        db.session.add(assessment)
+        db.session.flush()
+
+    if user and not user.career_id and assessment.career_id:
+        user.career_id = assessment.career_id
+
+    if Question.query.filter_by(assessment_id=assessment.id).count() == 0:
+        for q_data in DEFAULT_DIAGNOSTIC_QUESTIONS:
+            db.session.add(Question(
+                assessment_id=assessment.id,
+                text=q_data["text"],
+                options=q_data["options"],
+                correct_option=q_data["correct_option"]
+            ))
+
+    db.session.commit()
+    return assessment
 
 def build_mcq_review_payload(q, selected, is_correct, is_attempted):
     correct_opt = str(q.correct_option or 'A').upper().strip()
@@ -75,19 +164,7 @@ def get_diagnostic():
     if not user:
         return error_response("User not found", 401)
         
-    assessment = None
-    if user.career_id:
-        assessment = Assessment.query.filter_by(career_id=user.career_id, type='diagnostic').first()
-    
-    if not assessment:
-        # Fallback: get the first diagnostic assessment available
-        assessment = Assessment.query.filter_by(type='diagnostic').first()
-        if assessment and not user.career_id:
-            user.career_id = assessment.career_id
-            db.session.commit()
-            
-    if not assessment:
-        return error_response("No diagnostic assessment found", 404)
+    assessment = _ensure_diagnostic_assessment(user)
         
     questions = Question.query.filter_by(assessment_id=assessment.id).all()
     q_list = []
@@ -113,18 +190,9 @@ def start_diagnostic():
         
     data = request.get_json(silent=True) or {}
     assessment_id = data.get('assessment_id')
-    if not assessment_id:
-        if user.career_id:
-            assessment = Assessment.query.filter_by(career_id=user.career_id, type='diagnostic').first()
-            if assessment:
-                assessment_id = assessment.id
-        if not assessment_id:
-            assessment = Assessment.query.filter_by(type='diagnostic').first()
-            if assessment:
-                assessment_id = assessment.id
-            
-    if not assessment_id:
-        return error_response("No assessment available", 400)
+    if not assessment_id or not Assessment.query.get(assessment_id):
+        assessment = _ensure_diagnostic_assessment(user)
+        assessment_id = assessment.id
     
     attempt = AssessmentAttempt(user_id=user.id, assessment_id=assessment_id, score=0.0)
     db.session.add(attempt)
@@ -142,9 +210,12 @@ def submit_diagnostic():
     attempt_id = data.get('attempt_id')
     answers = data.get('answers', []) # format: [{"question_id": 1, "selected_option": "A"}]
     
-    attempt = AssessmentAttempt.query.filter_by(id=attempt_id, user_id=user.id).first()
+    attempt = AssessmentAttempt.query.filter_by(id=attempt_id, user_id=user.id).first() if attempt_id else None
     if not attempt:
-        return error_response("Attempt not found", 404)
+        assessment = _ensure_diagnostic_assessment(user)
+        attempt = AssessmentAttempt(user_id=user.id, assessment_id=assessment.id, score=0.0)
+        db.session.add(attempt)
+        db.session.commit()
         
     questions = {q.id: q for q in Question.query.filter_by(assessment_id=attempt.assessment_id).all()}
     answers_map = {ans.get('question_id'): ans.get('selected_option') for ans in answers if ans.get('question_id') is not None}
@@ -206,9 +277,18 @@ def submit_diagnostic():
             
     db.session.commit()
     
-    gaps = calculate_skill_gaps(user.id)
-    ml_res = run_full_ml_pipeline(user.id, skill_scores)
-    generate_learning_path(user.id)
+    try:
+        gaps = calculate_skill_gaps(user.id)
+    except Exception:
+        gaps = []
+    try:
+        ml_res = run_full_ml_pipeline(user.id, skill_scores)
+    except Exception:
+        ml_res = {}
+    try:
+        generate_learning_path(user.id)
+    except Exception:
+        pass
     
     # Calculate performance level
     calculated_level = "beginner"

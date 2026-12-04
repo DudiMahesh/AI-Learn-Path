@@ -5,13 +5,22 @@ from models import (
 )
 
 def calculate_overall_progress(user_id):
+    unit_acts = LearningActivity.query.filter(
+        LearningActivity.user_id == user_id,
+        LearningActivity.activity_type.like('unit_completed:%')
+    ).all()
+    completed_units_count = len({a.activity_type for a in unit_acts})
+
     path = LearningPath.query.filter_by(user_id=user_id, is_active=True).first()
     if path:
         items = LearningPathItem.query.filter_by(path_id=path.id).all()
         total = len(items)
         if total > 0:
-            completed = sum(1 for i in items if i.status == 'completed')
+            completed = min(total, sum(1 for i in items if i.status == 'completed') + completed_units_count)
             return round((completed / total) * 100, 1)
+
+    if completed_units_count > 0:
+        return round((min(50, completed_units_count) / 50) * 100, 1)
 
     progress = LessonProgress.query.filter_by(user_id=user_id).all()
     total = len(progress)
@@ -21,6 +30,13 @@ def calculate_overall_progress(user_id):
     return round((completed / total) * 100, 1)
 
 def get_user_analytics(user_id):
+    # Unit completions logged from PDF study materials
+    unit_acts = LearningActivity.query.filter(
+        LearningActivity.user_id == user_id,
+        LearningActivity.activity_type.like('unit_completed:%')
+    ).all()
+    completed_units_count = len({a.activity_type for a in unit_acts})
+
     # Topics & overall progress
     path = LearningPath.query.filter_by(user_id=user_id, is_active=True).first()
     completed_topics = 0
@@ -29,8 +45,13 @@ def get_user_analytics(user_id):
     if path:
         items = LearningPathItem.query.filter_by(path_id=path.id).all()
         total_topics = len(items)
-        completed_topics = sum(1 for i in items if i.status == 'completed')
+        path_completed = sum(1 for i in items if i.status == 'completed')
+        completed_topics = min(total_topics, path_completed + completed_units_count)
         overall_progress = round((completed_topics / total_topics * 100), 1) if total_topics > 0 else 0.0
+    elif completed_units_count > 0:
+        total_topics = 50
+        completed_topics = min(total_topics, completed_units_count)
+        overall_progress = round((completed_topics / total_topics * 100), 1)
 
     # Lessons completed
     completed_lessons = LessonProgress.query.filter_by(user_id=user_id, completed=True).count()

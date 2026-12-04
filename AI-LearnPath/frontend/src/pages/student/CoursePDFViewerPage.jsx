@@ -6,6 +6,7 @@ import {
 import { SUBJECTS_CONFIG } from '../../data/neetCurriculumData';
 import { UNIT_QUIZZES, getQuizForUnit } from '../../data/unitQuizData';
 import SinglePagePDFCanvas from '../../components/learning/SinglePagePDFCanvas';
+import { progressService } from '../../services/progressService';
 
 const lsGet = (k, d) => {
   try {
@@ -33,6 +34,7 @@ export default function CoursePDFViewerPage() {
 
   const fileParam  = searchParams.get('file');
   const titleParam = searchParams.get('title');
+  const pagesParam = Number(searchParams.get('pages') || 0);
 
   const detectSubject = () => {
     const c = ((fileParam || '') + ' ' + (titleParam || '')).toLowerCase();
@@ -43,9 +45,16 @@ export default function CoursePDFViewerPage() {
 
   const [activeSubject] = useState(detectSubject());
   const cfg = SUBJECTS_CONFIG[activeSubject];
+  const isSingleUnitPdf = !!(fileParam && /_Unit_\d+\.pdf/i.test(fileParam));
+  const unitNumMatch = (fileParam || titleParam || '').match(/Unit[_\s]+(\d+)/i);
+  const singleUnitNumber = unitNumMatch ? Number(unitNumMatch[1]) : null;
+  const activePdfUrl = fileParam || cfg.pdfUrl;
+  const [unitTotalPages, setUnitTotalPages] = useState(pagesParam || cfg.totalPages);
+  const effectiveTotalPages = isSingleUnitPdf ? Math.max(1, unitTotalPages || pagesParam || 1) : cfg.totalPages;
 
   // Remember last page per subject (defaults to 1 or 2)
   const [currentPage, setCurrentPage] = useState(() => {
+    if (isSingleUnitPdf) return 1;
     const saved = lsGet(`neet_last_page_${activeSubject}`, 2);
     return Math.max(1, Math.min(saved, cfg.totalPages));
   });
@@ -83,28 +92,34 @@ export default function CoursePDFViewerPage() {
 
   // Save last page on change and reset scroll to top of page
   const jumpToPage = useCallback((page) => {
-    const p = Math.max(1, Math.min(page, cfg.totalPages));
+    const p = Math.max(1, Math.min(page, effectiveTotalPages));
     setCurrentPage(p);
-    lsSet(`neet_last_page_${activeSubject}`, p);
+    if (!isSingleUnitPdf) {
+      lsSet(`neet_last_page_${activeSubject}`, p);
+    }
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
-  }, [cfg.totalPages, activeSubject]);
+  }, [effectiveTotalPages, isSingleUnitPdf, activeSubject]);
 
   // Page turning helpers
   const prevPage = useCallback(() => jumpToPage(currentPage - 1), [currentPage, jumpToPage]);
   const nextPage = useCallback(() => jumpToPage(currentPage + 1), [currentPage, jumpToPage]);
 
-  // Determine current unit based on currentPage
+  // Determine current unit based on singleUnitNumber or currentPage
   const getCurrentUnit = useCallback(() => {
     const units = cfg.units;
+    if (singleUnitNumber) {
+      const matched = units.find(u => Number(u.number) === singleUnitNumber);
+      if (matched) return matched;
+    }
     for (let i = units.length - 1; i >= 0; i--) {
       if (currentPage >= units[i].page) {
         return units[i];
       }
     }
     return units[0];
-  }, [cfg.units, currentPage]);
+  }, [cfg.units, currentPage, singleUnitNumber]);
 
   const currentUnit = getCurrentUnit();
 
@@ -178,12 +193,21 @@ export default function CoursePDFViewerPage() {
     });
   };
 
-  const toggleUnitCompleted = (unitId) => {
+  const toggleUnitCompleted = (unitId, forceState = null) => {
+    const unitObj = cfg.units.find(u => u.id === unitId);
+    const nextCompleted = forceState !== null ? Boolean(forceState) : !completedUnits[unitId];
     setCompletedUnits(prev => {
-      const updated = { ...prev, [unitId]: !prev[unitId] };
+      const updated = { ...prev, [unitId]: nextCompleted };
       lsSet(`neet_completed_${activeSubject}`, updated);
       return updated;
     });
+    progressService.completeUnit({
+      subject: activeSubject,
+      unit_id: unitId,
+      unit_title: unitObj?.title || titleParam || `Unit ${unitId}`,
+      completed: nextCompleted,
+      duration_minutes: 30
+    }).catch(err => console.error('Failed to sync unit progress:', err));
   };
 
   const openUnitQuiz = (unit) => {
@@ -209,7 +233,7 @@ export default function CoursePDFViewerPage() {
     setQuizSubmitted(true);
 
     if (score / questions.length >= 0.7 && activeQuizUnit) {
-      toggleUnitCompleted(activeQuizUnit.id);
+      toggleUnitCompleted(activeQuizUnit.id, true);
     }
   };
 
@@ -261,8 +285,22 @@ export default function CoursePDFViewerPage() {
           </div>
         </div>
 
-        {/* Right: Clean Syllabus 0/20 Button */}
-        <div>
+        {/* Right: Mark Unit Complete + Syllabus 0/20 Button */}
+        <div className="flex items-center gap-2">
+          {currentUnit && (
+            <button
+              onClick={() => toggleUnitCompleted(currentUnit.id)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                completedUnits[currentUnit.id]
+                  ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-600/30'
+                  : 'bg-white/5 text-zinc-200 border-[#3a3d45] hover:border-emerald-500/50 hover:text-emerald-300'
+              }`}
+              title={`Mark Unit ${currentUnit.number} as ${completedUnits[currentUnit.id] ? 'incomplete' : 'complete'}`}
+            >
+              {completedUnits[currentUnit.id] ? <CheckCircle2 size={14} className="text-emerald-400" /> : <Circle size={14} />}
+              <span>{completedUnits[currentUnit.id] ? `Unit ${currentUnit.number} Completed` : `Mark Unit ${currentUnit.number} Complete`}</span>
+            </button>
+          )}
           <button
             onClick={() => setSyllabusOpen(o => !o)}
             className="text-xs font-medium text-zinc-300 hover:text-white transition-all cursor-pointer px-3 py-1.5 rounded-lg hover:bg-white/5"
@@ -285,10 +323,12 @@ export default function CoursePDFViewerPage() {
         >
           {/* Actual PDF Page Rendered via PDF.js */}
           <SinglePagePDFCanvas
-            pdfUrl={cfg.pdfUrl}
+            pdfUrl={activePdfUrl}
             pageNum={currentPage}
             zoom={zoom}
-            onTotalPages={() => {}}
+            onTotalPages={(n) => {
+              if (isSingleUnitPdf && n) setUnitTotalPages(n);
+            }}
           />
 
           {/* Bottom spacer so floating bottom nav never covers content */}
@@ -390,13 +430,13 @@ export default function CoursePDFViewerPage() {
             }}
             aria-current="page"
           >
-            Page {currentPage} / {cfg.totalPages}
+            Page {currentPage} / {effectiveTotalPages}
           </div>
 
           {/* Next › Button (disabled on last page) */}
           <button
             onClick={nextPage}
-            disabled={currentPage >= cfg.totalPages}
+            disabled={currentPage >= effectiveTotalPages}
             className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-xl font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer hover:bg-white/5 text-zinc-200 hover:text-white"
             title="Next Page (Right Arrow or PageDown)"
             aria-label="Next Page"
