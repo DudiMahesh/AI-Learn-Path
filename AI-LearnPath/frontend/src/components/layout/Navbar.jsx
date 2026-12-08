@@ -150,13 +150,22 @@ const Navbar = ({ onMenuClick }) => {
   const { darkMode, toggleDarkMode } = useTheme();
   const navigate = useNavigate();
 
+  const DEFAULT_NOTIFICATIONS = [
+    { id: 1, title: 'Welcome to AI LearnPath!', desc: 'Your personalized NEET (UG) preparation hub is ready.', time: 'Just now', read: false, type: 'welcome' },
+    { id: 2, title: 'Diagnostic Assessment Ready', desc: 'Take the diagnostic test to calibrate your NEET study path.', time: '1 hour ago', read: false, type: 'ai' },
+    { id: 3, title: 'Weekly Learning Goal', desc: 'Keep up your daily streak! Complete 1 more lesson today.', time: '1 day ago', read: false, type: 'goal' }
+  ];
+
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: 'Welcome to AI LearnPath!', desc: 'Your personalized learning path has been generated based on your diagnostic assessment.', time: 'Just now', read: false, type: 'welcome' },
-    { id: 2, title: 'New AI Recommendation', desc: 'Explore the recommended modules tailored to fast-track your career readiness.', time: '1 hour ago', read: false, type: 'ai' },
-    { id: 3, title: 'Weekly Learning Goal', desc: 'Keep up your daily streak! Complete 1 more lesson today.', time: '1 day ago', read: true, type: 'goal' }
-  ]);
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const readIds = JSON.parse(localStorage.getItem('read_notification_ids') || '[]');
+      return DEFAULT_NOTIFICATIONS.filter(n => !readIds.includes(n.id));
+    } catch {
+      return DEFAULT_NOTIFICATIONS;
+    }
+  });
 
   const profileRef = useRef(null);
   const notificationRef = useRef(null);
@@ -172,7 +181,23 @@ const Navbar = ({ onMenuClick }) => {
   }, []);
 
   const handleLogout = () => { setIsProfileOpen(false); logout(); navigate('/login'); };
-  const markAllRead = () => { setNotifications(prev => prev.map(n => ({ ...n, read: true }))); };
+  const markAsRead = (id) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    try {
+      const readIds = JSON.parse(localStorage.getItem('read_notification_ids') || '[]');
+      if (!readIds.includes(id)) {
+        localStorage.setItem('read_notification_ids', JSON.stringify([...readIds, id]));
+      }
+    } catch {}
+  };
+  const markAllRead = () => {
+    const idsToSave = notifications.map(n => n.id);
+    setNotifications([]);
+    try {
+      const readIds = JSON.parse(localStorage.getItem('read_notification_ids') || '[]');
+      localStorage.setItem('read_notification_ids', JSON.stringify(Array.from(new Set([...readIds, ...idsToSave]))));
+    } catch {}
+  };
 
   return (
     <header className="bg-white/95 dark:bg-[#111113]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#27272a] h-14 flex items-center px-4 sm:px-6 z-20 sticky top-0 transition-colors duration-150">
@@ -242,18 +267,30 @@ const Navbar = ({ onMenuClick }) => {
                   )}
                 </div>
                 <div className="max-h-80 overflow-y-auto divide-y divide-zinc-50 dark:divide-[#27272a] custom-scrollbar">
-                  {notifications.map((n) => (
-                    <div key={n.id} className={`px-4 py-3 hover:bg-zinc-50 dark:hover:bg-[#232329] transition-colors flex items-start gap-3 ${!n.read ? 'bg-emerald-50/40 dark:bg-emerald-500/5' : ''}`}>
-                      <div className="mt-0.5 p-1.5 rounded-md bg-zinc-100 dark:bg-[#27272a] text-zinc-500 dark:text-zinc-400">
-                        {n.type === 'ai' ? <Sparkles className="w-3.5 h-3.5" /> : n.type === 'goal' ? <Compass className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 truncate">{n.title}</p>
-                        <p className="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">{n.desc}</p>
-                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 block">{n.time}</span>
-                      </div>
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-8 text-center">
+                      <p className="text-[13px] font-medium text-zinc-500 dark:text-zinc-400">All caught up!</p>
+                      <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">No unread notifications.</p>
                     </div>
-                  ))}
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => markAsRead(n.id)}
+                        title="Click to mark as read"
+                        className="px-4 py-3 hover:bg-zinc-50 dark:hover:bg-[#232329] transition-colors flex items-start gap-3 bg-emerald-50/40 dark:bg-emerald-500/5 cursor-pointer"
+                      >
+                        <div className="mt-0.5 p-1.5 rounded-md bg-zinc-100 dark:bg-[#27272a] text-zinc-500 dark:text-zinc-400">
+                          {n.type === 'ai' ? <Sparkles className="w-3.5 h-3.5" /> : n.type === 'goal' ? <Compass className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 truncate">{n.title}</p>
+                          <p className="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">{n.desc}</p>
+                          <span className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 block">{n.time}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="px-4 py-2 border-t border-zinc-100 dark:border-[#27272a]">
                   <Link to="/dashboard" onClick={() => setIsNotificationsOpen(false)} className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium hover:underline">View all activity →</Link>
