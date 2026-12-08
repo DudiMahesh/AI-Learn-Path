@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Map, CheckCircle, BarChart2, Clock, Zap, ChevronRight, TrendingUp, Award, Play, Sparkles, RotateCcw } from 'lucide-react';
+import {
+  Map, CheckCircle, BarChart2, Clock, ChevronRight,
+  TrendingUp, Award, Play, Sparkles, ClipboardCheck
+} from 'lucide-react';
 import DynamicGreeting from '../../components/common/DynamicGreeting';
 import StatCard from '../../components/common/StatCard';
 import EmptyState from '../../components/common/EmptyState';
 import ActivityFeed from '../../components/dashboard/ActivityFeed';
 import GoalCard from '../../components/dashboard/GoalCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import VivaDemoModal from '../../components/dashboard/VivaDemoModal';
-import NEETRankPredictorCard from '../../components/analytics/NEETRankPredictorCard';
 import { useAuth } from '../../hooks/useAuth';
 import { dashboardService } from '../../services/dashboardService';
 
@@ -17,44 +18,12 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [demoProfile, setDemoProfile] = useState(() => {
-    try {
-      const saved = localStorage.getItem('viva_demo_profile');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-
-  const handleSelectDemoProfile = (profile) => {
-    setDemoProfile(profile);
-    if (profile) {
-      localStorage.setItem('viva_demo_profile', JSON.stringify(profile));
-    } else {
-      localStorage.removeItem('viva_demo_profile');
-    }
-  };
 
   useEffect(() => {
     dashboardService.getDashboard()
       .then(d => setData(d))
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('user');
-      if (stored) {
-        const u = JSON.parse(stored);
-        if (!u.career || u.career.toLowerCase().includes('data scientist') || u.career.toLowerCase().includes('developer')) {
-          u.career = 'NEET (UG) 2026 Aspirant';
-          u.career_goal = 'NEET (UG) 2026 Aspirant';
-          localStorage.setItem('user', JSON.stringify(u));
-        }
-      }
-    } catch {}
   }, []);
 
   if (loading) {
@@ -65,88 +34,94 @@ const DashboardPage = () => {
     );
   }
 
-  const activeData = demoProfile || data;
-  const progress = activeData?.overall_progress || 0;
-  const completedTopics = activeData?.completed_topics || 0;
-  const skillScore = activeData?.diagnostic_completed ? `${Math.round(activeData?.skill_score || 0)}%` : 'Not Assessed';
-  const studyHours = activeData?.study_hours_this_week ? `${activeData.study_hours_this_week.toFixed(1)}h` : '0h';
-  const topItems = (activeData?.learning_path_items || []).slice(0, 5);
-  const activities = (demoProfile ? [] : data?.recent_activity) || [];
-  const rawCareer = user?.career || activeData?.career || '';
-  const isLegacyTech = !rawCareer || rawCareer.toLowerCase().includes('data scientist') || rawCareer.toLowerCase().includes('developer') || rawCareer.toLowerCase().includes('engineer');
-  const career = isLegacyTech ? 'NEET (UG) 2026 Aspirant' : rawCareer;
-  const readiness = Math.round(activeData?.career_readiness || (demoProfile ? (demoProfile.skill_score || 0) : 0));
-  const evaluatedNeetScore = demoProfile?.raw_scores?.total_neet_score || (activeData?.diagnostic_completed ? Math.round((Number(activeData?.skill_score || 50) / 100) * 720) : 540);
+  const progress = data?.overall_progress || 0;
+  const completedTopics = data?.completed_topics || 0;
+  const skillScore = data?.diagnostic_completed ? `${Math.round(data?.skill_score || 0)}%` : 'Not Assessed';
+  const studyHours = data?.study_hours_this_week ? `${data.study_hours_this_week.toFixed(1)}h` : '0h';
+  const topItems = (data?.learning_path_items || []).slice(0, 5);
+  const activities = data?.recent_activity || [];
+  const rawCareer = user?.career || data?.career || '';
+  const career = (!rawCareer || rawCareer.toLowerCase().includes('data scientist') || rawCareer.toLowerCase().includes('developer'))
+    ? 'NEET (UG) 2026 Aspirant'
+    : rawCareer;
+  const readiness = Math.round(data?.career_readiness || 0);
 
   return (
-    <div className="max-w-7xl mx-auto pb-12 space-y-8">
-      <DynamicGreeting userName={demoProfile ? demoProfile.name.split(' ')[0] : (user?.name || 'Student')} />
-
-      {/* ── Active Viva Demo Alert Bar ── */}
-      {demoProfile && (
-        <div className="bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border-2 border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm animate-in fade-in">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
-              <Sparkles size={18} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
-                  ⚡ Viva Demonstration Active:
-                </span>
-                <span className="text-xs font-black text-slate-900 dark:text-white">
-                  {demoProfile.name}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-300 mt-0.5">
-                {demoProfile.description}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => setIsDemoModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              Switch Persona
-            </button>
-            <button
-              onClick={() => handleSelectDemoProfile(null)}
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <RotateCcw size={12} />
-              <span>Exit Demo</span>
-            </button>
-          </div>
+    <div className="max-w-7xl mx-auto pb-12 space-y-6">
+      {/* Header + Quick Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <DynamicGreeting userName={user?.name || 'Student'} />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => navigate('/assessments/diagnostic')}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
+          >
+            <ClipboardCheck size={16} />
+            <span>{data?.diagnostic_completed ? 'Retake Diagnostic' : 'Start Diagnostic'}</span>
+          </button>
+          <button
+            onClick={() => navigate('/courses/ai-tutor')}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-slate-800 dark:text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+          >
+            <Sparkles size={16} className="text-emerald-500" />
+            <span>AI Tutor</span>
+          </button>
         </div>
-      )}
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Overall Progress" value={`${Math.round(progress)}%`} subtitle="of learning path" icon={BarChart2} color="blue" />
-        <StatCard title="Topics Completed" value={String(completedTopics)} subtitle="Topics mastered" icon={CheckCircle} color="green" />
-        <StatCard title="Skill Score" value={skillScore} subtitle={activeData?.diagnostic_completed ? 'Based on assessment' : 'Take the diagnostic'} icon={Map} color="purple" />
-        <StatCard title="Study This Week" value={studyHours} subtitle="average per day" icon={Clock} color="orange" />
       </div>
 
-      {/* NEET Rank & College Predictor Component */}
-      <NEETRankPredictorCard initialScore={evaluatedNeetScore} isInteractive={true} />
+      {/* Key Metrics Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StatCard
+          title="Diagnostic & Quiz Score"
+          value={skillScore}
+          subtitle={data?.diagnostic_completed ? 'From assessments & quizzes' : 'Take diagnostic to calibrate'}
+          icon={ClipboardCheck}
+          color="purple"
+        />
+        <StatCard
+          title="Overall Progress"
+          value={`${Math.round(progress)}%`}
+          subtitle="Across quizzes & path"
+          icon={BarChart2}
+          color="blue"
+        />
+        <StatCard
+          title="Topics Completed"
+          value={String(completedTopics)}
+          subtitle="Milestones mastered"
+          icon={CheckCircle}
+          color="green"
+        />
+        <StatCard
+          title="Study This Week"
+          value={studyHours}
+          subtitle="Logged study time"
+          icon={Clock}
+          color="orange"
+        />
+      </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Learning Path Preview (2 Cols) */}
+      {/* Main Structured 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column (2/3): Learning Path & Recent Activity */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70 transition-colors">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Map size={20} className="text-blue-600 dark:text-blue-400" /> Learning Path
-              </h3>
+          <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Map size={20} className="text-blue-600 dark:text-blue-400" />
+                  <span>Your Learning Path</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Personalized NEET study milestones generated from your diagnostic &amp; quizzes
+                </p>
+              </div>
               {topItems.length > 0 && (
                 <button
                   onClick={() => navigate('/learning-path')}
-                  className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                  className="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  View Full Path <ChevronRight size={14} />
+                  View All <ChevronRight size={14} />
                 </button>
               )}
             </div>
@@ -154,20 +129,21 @@ const DashboardPage = () => {
             {topItems.length === 0 ? (
               <EmptyState
                 icon={Map}
-                title="No path generated yet"
-                message="Explore your recommended modules to get started on your learning path."
-                actionLabel="View Learning Path"
-                onAction={() => navigate('/learning-path')}
+                title="No learning path yet"
+                message="Complete the Diagnostic Assessment to generate your personalized NEET study sequence."
+                actionLabel="Start Diagnostic"
+                onAction={() => navigate('/assessments/diagnostic')}
               />
             ) : (
               <div className="space-y-3">
                 {topItems.map((item, i) => (
                   <div
                     key={item.id || i}
-                    className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                    onClick={() => navigate('/learning-path')}
+                    className={`flex items-center gap-4 p-4 rounded-xl border transition-all cursor-pointer hover:shadow-sm ${
                       item.status === 'completed'
                         ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-800/40'
-                        : item.status === 'in_progress'
+                        : item.status === 'in_progress' || item.status === 'unlocked'
                         ? 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/60 dark:border-blue-800/40'
                         : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-700/50'
                     }`}
@@ -176,7 +152,7 @@ const DashboardPage = () => {
                       className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                         item.status === 'completed'
                           ? 'bg-emerald-500 text-white'
-                          : item.status === 'in_progress'
+                          : item.status === 'in_progress' || item.status === 'unlocked'
                           ? 'bg-blue-600 text-white'
                           : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                       }`}
@@ -184,122 +160,113 @@ const DashboardPage = () => {
                       {item.status === 'completed' ? '✓' : i + 1}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-slate-900 dark:text-white text-sm truncate">{item.title}</p>
-                      {item.status === 'in_progress' && (
-                        <p className="text-xs text-blue-600 dark:text-blue-300 font-semibold mt-0.5">In Progress</p>
-                      )}
+                      <p className="font-semibold text-slate-900 dark:text-white text-sm truncate">{item.title}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize mt-0.5">
+                        {item.status === 'unlocked' ? 'Ready to start' : item.status?.replace('_', ' ') || 'Pending'}
+                      </p>
                     </div>
-                    {item.status === 'pending' && (
-                      <button
-                        onClick={() => navigate('/learning-path')}
-                        className="text-xs text-blue-600 dark:text-blue-300 font-bold hover:underline flex-shrink-0"
-                      >
-                        Start →
-                      </button>
-                    )}
+                    <span className="text-xs text-blue-600 dark:text-blue-400 font-bold flex-shrink-0">
+                      Open →
+                    </span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Recent Activity */}
           {activities.length > 0 && (
-            <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70 transition-colors">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Recent Activity</h3>
+            <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">Recent Activity</h3>
               <ActivityFeed activities={activities} />
             </div>
           )}
         </div>
 
-        {/* Right Column (1 Col) */}
+        {/* Right Column (1/3): Readiness, Quizzes & Goal */}
         <div className="space-y-6">
-          {/* Career Readiness */}
-          <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70 transition-colors">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-              <TrendingUp size={18} className="text-blue-600 dark:text-blue-400" /> Career Readiness
+          {/* Exam Readiness */}
+          <div className="bg-white dark:bg-slate-800/80 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/70">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <TrendingUp size={18} className="text-blue-600 dark:text-blue-400" />
+              <span>Exam Readiness</span>
             </h3>
-            {readiness === 0 ? (
-              <div className="flex flex-col items-center justify-center py-4 text-center">
-                <div className="w-24 h-24 rounded-full border-8 border-slate-100 dark:border-slate-700 flex items-center justify-center mb-3">
-                  <span className="text-2xl font-black text-slate-300 dark:text-slate-500">0%</span>
-                </div>
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-200 max-w-[200px]">
-                  Complete assessment to see readiness score
-                </p>
-                <button
-                  onClick={() => navigate('/career-readiness')}
-                  className="mt-3 text-xs font-bold text-blue-600 dark:text-blue-300 hover:underline"
-                >
-                  View Details →
-                </button>
+            <div className="flex flex-col items-center py-2">
+              <div className="relative w-28 h-28 mb-3">
+                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="10"
+                    className="text-slate-100 dark:text-slate-700"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke={readiness >= 70 ? '#22c55e' : readiness >= 40 ? '#f59e0b' : '#3b82f6'}
+                    strokeWidth="10"
+                    strokeDasharray={`${2 * Math.PI * 40}`}
+                    strokeDashoffset={`${2 * Math.PI * 40 * (1 - readiness / 100)}`}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-2xl font-black text-slate-900 dark:text-white">
+                  {readiness}%
+                </span>
               </div>
-            ) : (
-              <div className="flex flex-col items-center">
-                <div className="relative w-28 h-28 mb-3">
-                  <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="10"
-                      className="text-slate-100 dark:text-slate-700"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="none"
-                      stroke={readiness >= 70 ? '#22c55e' : readiness >= 40 ? '#f59e0b' : '#3b82f6'}
-                      strokeWidth="10"
-                      strokeDasharray={`${2 * Math.PI * 40}`}
-                      strokeDashoffset={`${2 * Math.PI * 40 * (1 - readiness / 100)}`}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-2xl font-black text-slate-900 dark:text-white">
-                    {readiness}%
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 text-center mb-2">
-                  {readiness >= 70 ? '🎉 Job Ready!' : readiness >= 40 ? '⚡ Getting There' : '🚀 Keep Going!'}
-                </p>
-                <button
-                  onClick={() => navigate('/career-readiness')}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-300 hover:underline"
-                >
-                  View Details →
-                </button>
-              </div>
-            )}
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 text-center mb-2">
+                {readiness === 0
+                  ? 'Complete a diagnostic or quiz to measure readiness'
+                  : readiness >= 70
+                  ? 'Strong NEET Exam Readiness'
+                  : readiness >= 40
+                  ? 'Building Momentum'
+                  : 'Keep Practicing Quizzes'}
+              </p>
+              <button
+                onClick={() => navigate('/career-readiness')}
+                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                View Readiness Breakdown →
+              </button>
+            </div>
           </div>
 
-          {/* NEET PYQ & Model Papers Quick Card */}
+          {/* Quizzes & PYQ Papers */}
           <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 p-5 rounded-2xl border border-emerald-500/30 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                <Award size={11} /> Official NTA Papers
+                <Award size={11} /> Practice &amp; Tests
               </span>
-              <span className="text-[11px] font-bold text-zinc-400">720 Marks</span>
+              <span className="text-[11px] font-bold text-zinc-400">NEET UG</span>
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white">NEET Previous Year &amp; Model Papers</h4>
+              <h4 className="text-sm font-bold text-white">Quizzes &amp; Previous Year Papers</h4>
               <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                Practice 2024, 2023, 2022 papers and 2026 Model Mock Tests with live countdown timers and solutions.
+                Practice subject quizzes, diagnostic tests, and full 720-mark NTA papers with instant explanations.
               </p>
             </div>
-            <button
-              onClick={() => navigate('/pyq-papers')}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 transition-all"
-            >
-              <Play size={12} className="fill-white" />
-              <span>Solve PYQ Papers →</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => navigate('/courses/quiz')}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
+              >
+                <Play size={12} className="fill-white" />
+                <span>Unit Quizzes</span>
+              </button>
+              <button
+                onClick={() => navigate('/pyq-papers')}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-xl text-xs font-bold border border-zinc-700 transition-all cursor-pointer"
+              >
+                <span>PYQ Papers</span>
+              </button>
+            </div>
           </div>
 
-          {/* Goal Card */}
           {career && (
             <GoalCard
               career={career}
@@ -309,14 +276,6 @@ const DashboardPage = () => {
           )}
         </div>
       </div>
-
-      {/* ── Viva Demonstration Switcher Modal ── */}
-      <VivaDemoModal
-        isOpen={isDemoModalOpen}
-        onClose={() => setIsDemoModalOpen(false)}
-        onSelectProfile={handleSelectDemoProfile}
-        currentProfileId={demoProfile?.id}
-      />
     </div>
   );
 };

@@ -48,10 +48,16 @@ def regenerate():
 @learning_path_bp.route('/item/<int:id>/unlock', methods=['POST'])
 @require_auth
 def unlock(id):
+    user = get_current_user()
     item = LearningPathItem.query.get(id)
-    if item:
-        item.status = 'unlocked'
-        db.session.commit()
+    if not item:
+        return success_response({"status": "not_found"})
+    path = LearningPath.query.filter_by(id=item.path_id, user_id=user.id).first()
+    if not path:
+        from utils.response import error_response
+        return error_response("Forbidden", 403)
+    item.status = 'unlocked'
+    db.session.commit()
     return success_response({"status": "unlocked"})
 
 @learning_path_bp.route('/knowledge-graph', methods=['GET'])

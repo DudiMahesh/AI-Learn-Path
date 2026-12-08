@@ -1720,46 +1720,14 @@ export default function NEETAITutorPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Study Depth Selector */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700/60">
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 px-1 flex items-center gap-1">
-                <Layers size={11} className="text-emerald-500" />
-                <span className="hidden sm:inline">Depth:</span>
-              </span>
-              <button
-                onClick={() => setStudyDepth('quick')}
-                className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer ${
-                  studyDepth === 'quick'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Quick 1-2 pages summary"
-              >
-                ⚡ Quick
-              </button>
-              <button
-                onClick={() => setStudyDepth('comprehensive')}
-                className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer ${
-                  studyDepth === 'comprehensive'
-                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Comprehensive 4-5 pages chapter guide with full derivations & 3D vector diagrams"
-              >
-                📘 4-5 Pgs
-              </button>
-              <button
-                onClick={() => setStudyDepth('exhaustive')}
-                className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer ${
-                  studyDepth === 'exhaustive'
-                    ? 'bg-teal-600 text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Exhaustive 8-10 pages textbook masterclass with extensive numericals and practice questions"
-              >
-                📚 8-10 Pgs
-              </button>
-            </div>
+            <button
+              onClick={() => setShowAllUnitsModal(true)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all cursor-pointer"
+              title={`Browse ${cfg.shortTitle} Curriculum Units`}
+            >
+              <BookOpen size={12} className="text-emerald-500" />
+              <span>Units ({cfg.units?.length || 0})</span>
+            </button>
 
             <button
               onClick={() => setTutorMode(m => m === 'socratic' ? 'masterclass' : 'socratic')}
@@ -1799,73 +1767,6 @@ export default function NEETAITutorPage() {
               <span>Clear</span>
             </button>
           </div>
-        </div>
-
-        {/* ── Curriculum Units & Chapters (Collapsible Banner) ── */}
-        <div className="space-y-1.5 pt-0.5">
-          <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700/80">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-zinc-200">
-              <BookOpen size={13} className="text-emerald-500" />
-              <span>{cfg.shortTitle} Curriculum ({cfg.units?.length || 0} Units)</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono hidden md:inline">
-                Click any unit for full masterclass
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowAllUnitsModal(true)}
-                className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <Grid size={11} />
-                <span>Explore All {cfg.units?.length || 0} Units</span>
-                <ChevronRight size={11} />
-              </button>
-
-              <button
-                onClick={() => setShowUnitsCarousel(prev => !prev)}
-                className="px-2 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-[11px] font-semibold text-slate-700 dark:text-zinc-200 flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
-                title={showUnitsCarousel ? "Hide Units Carousel (More space for answer)" : "Show Units Carousel"}
-              >
-                <span>{showUnitsCarousel ? 'Hide Carousel' : 'Show Carousel'}</span>
-                {showUnitsCarousel ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-              </button>
-            </div>
-          </div>
-
-          {showUnitsCarousel && (
-            <div className="overflow-x-auto pb-1.5 custom-scrollbar animate-fadeIn">
-              <div className="flex gap-2.5 w-max">
-                {(cfg.units || []).map((u) => (
-                  <button
-                    key={u.id || u.number}
-                    onClick={() => handleSelectUnit(u)}
-                    disabled={loading}
-                    className="group flex-shrink-0 flex flex-col items-start p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:border-emerald-500/60 dark:hover:border-emerald-500/60 hover:shadow-md transition-all cursor-pointer text-left w-52 disabled:opacity-50"
-                    title={`Generate total textbook material for Unit ${u.number}: ${u.title}`}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        Unit {u.number < 10 ? `0${u.number}` : u.number}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-mono">p. {u.page}</span>
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                      {u.title}
-                    </h4>
-                    <p className="text-[10.5px] text-slate-500 dark:text-zinc-400 line-clamp-1 mt-0.5">
-                      {u.topics}
-                    </p>
-                    <div className="mt-2 text-[10px] font-semibold text-emerald-500 flex items-center gap-1">
-                      <BookOpenCheck size={11} />
-                      <span>Generate Total Textbook</span>
-                      <ChevronRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* ── High-Yield Quick Prompts Chips ── */}

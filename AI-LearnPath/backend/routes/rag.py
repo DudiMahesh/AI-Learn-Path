@@ -7,6 +7,23 @@ from services.rag_service import chat as rag_chat, ingest_document as rag_ingest
 from datetime import datetime
 
 rag_bp = Blueprint('rag', __name__)
+MAX_USER_CHAT_HISTORY = 5
+
+
+def _prune_user_conversations(user_id: int, max_history: int = MAX_USER_CHAT_HISTORY):
+    """Keep only the most recent `max_history` conversations for a user; delete older ones."""
+    convs = (
+        RAGConversation.query
+        .filter_by(user_id=user_id)
+        .order_by(RAGConversation.created_at.desc(), RAGConversation.id.desc())
+        .all()
+    )
+    if len(convs) > max_history:
+        for old_conv in convs[max_history:]:
+            RAGMessage.query.filter_by(conversation_id=old_conv.id).delete()
+            db.session.delete(old_conv)
+        return True
+    return False
 
 @rag_bp.route('/chat', methods=['POST'])
 def do_chat():
@@ -21,7 +38,7 @@ def do_chat():
     )
 
     data = request.get_json(silent=True) or {}
-    message = data.get('message', '').strip()
+    message = (data.get('message') or '').strip()[:4000]
     if not message:
         return error_response("Message cannot be empty", 400)
 
@@ -137,6 +154,7 @@ def do_chat():
         reason = 'no_retrieval_hits' if not result.get('retrieval_used') else 'low_groundedness'
         db.session.add(RAGUnansweredQuery(user_id=user.id, query=message[:500], reason=reason))
 
+    _prune_user_conversations(user.id)
     db.session.commit()
     
     payload = {
@@ -160,8 +178,17 @@ def get_conversations():
     user = get_current_user()
     if not user:
         return error_response("User not found", 401)
-        
-    convs = RAGConversation.query.filter_by(user_id=user.id).order_by(RAGConversation.created_at.desc()).all()
+
+    if _prune_user_conversations(user.id):
+        db.session.commit()
+
+    convs = (
+        RAGConversation.query
+        .filter_by(user_id=user.id)
+        .order_by(RAGConversation.created_at.desc(), RAGConversation.id.desc())
+        .limit(MAX_USER_CHAT_HISTORY)
+        .all()
+    )
     return success_response([c.to_dict() for c in convs])
 
 @rag_bp.route('/conversations', methods=['POST'])
@@ -176,6 +203,8 @@ def create_conversation():
     
     conv = RAGConversation(user_id=user.id, title=title)
     db.session.add(conv)
+    db.session.flush()
+    _prune_user_conversations(user.id)
     db.session.commit()
     return success_response(conv.to_dict())
 

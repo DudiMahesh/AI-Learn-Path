@@ -136,6 +136,7 @@ function App() {
                 <Route path="/study/:subject" element={<Navigate to="/courses" replace />} />
                 <Route path="/study/:subject/:chapterId" element={<Navigate to="/courses" replace />} />
                 <Route path="/courses" element={<Suspended><CoursesPage /></Suspended>} />
+                <Route path="/courses/:courseId" element={<Suspended><CoursesPage /></Suspended>} />
                 <Route path="/courses/formulas" element={<Suspended><NEETFormulasPage /></Suspended>} />
                 <Route path="/courses/quiz" element={<Suspended><NEETQuizPage /></Suspended>} />
                 <Route path="/courses/ai-tutor" element={<Suspended><NEETAITutorPage /></Suspended>} />

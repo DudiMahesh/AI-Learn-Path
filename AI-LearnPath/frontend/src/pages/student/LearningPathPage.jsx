@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Map, RefreshCw, CheckCircle, Circle, Lock, Clock } from 'lucide-react'
 import { learningPathService } from '../../services/learningPathService'
+import api from '../../services/api'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 import EmptyState from '../../components/common/EmptyState'
 import Modal from '../../components/common/Modal'
@@ -9,7 +10,9 @@ import Modal from '../../components/common/Modal'
 const STATUS_CONFIG = {
   completed: { icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-100', border: 'border-green-300', label: 'Completed' },
   in_progress: { icon: Circle, color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-300', label: 'In Progress' },
+  unlocked: { icon: Circle, color: 'text-emerald-600', bg: 'bg-emerald-100', border: 'border-emerald-300', label: 'Unlocked' },
   not_started: { icon: Circle, color: 'text-gray-400', bg: 'bg-gray-100', border: 'border-gray-200', label: 'Not Started' },
+  locked: { icon: Lock, color: 'text-gray-400', bg: 'bg-gray-100', border: 'border-gray-200', label: 'Locked' },
   skipped: { icon: Circle, color: 'text-gray-300', bg: 'bg-gray-50', border: 'border-gray-100', label: 'Skipped' },
 }
 const PRIORITY_CONFIG = {
@@ -44,6 +47,29 @@ export default function LearningPathPage() {
       await learningPathService.regeneratePath()
       await loadPath()
     } finally { setRegenerating(false) }
+  }
+
+  const handleStartUnit = async (item) => {
+    const topicId = item.topic_id || item.topic?.id
+    const courseId = item.topic?.course_id || 1
+    if (topicId) {
+      try {
+        const res = await api.get(`/api/topics/${topicId}/lessons`)
+        const lessons = res.data?.data || res.data || []
+        if (Array.isArray(lessons) && lessons.length > 0) {
+          navigate(`/courses/${courseId}/topics/${topicId}/lessons/${lessons[0].id}`)
+          return
+        }
+      } catch {}
+    }
+
+    const titleLower = (item.topic?.title || '').toLowerCase()
+    const pdfFile = titleLower.includes('biology') || titleLower.includes('cell') || titleLower.includes('genetics')
+      ? '/materials/NEET_UG_2026_Biology_Complete_Study_Guide.pdf'
+      : titleLower.includes('chemistry') || titleLower.includes('atomic') || titleLower.includes('organic')
+      ? '/materials/NEET_UG_2026_Chemistry_Expanded_Study_Guide.pdf'
+      : '/materials/NEET_UG_2026_Physics_Expanded_Study_Guide.pdf'
+    navigate(`/courses/pdf-viewer?file=${encodeURIComponent(pdfFile)}&title=${encodeURIComponent(item.topic?.title || 'Study Material')}`)
   }
 
   const completed = items.filter(i => i.status === 'completed').length
@@ -96,15 +122,15 @@ export default function LearningPathPage() {
             {items.map((item, idx) => {
               const config = STATUS_CONFIG[item.status] || STATUS_CONFIG.not_started
               const Icon = config.icon
-              const locked = !item.is_unlocked && item.status === 'not_started'
+              const locked = item.status === 'locked' || (!item.is_unlocked && item.status === 'not_started')
               return (
                 <div key={item.id || idx} className={`flex gap-4 ${locked ? 'opacity-60' : ''}`}>
                   <div className={`flex-shrink-0 w-10 h-10 rounded-full ${config.bg} ${config.border} border-2 flex items-center justify-center z-10 bg-white`}>
                     {locked ? <Lock size={14} className="text-gray-400" /> : <Icon size={16} className={config.color} />}
                   </div>
-                  <div className={`flex-1 bg-white rounded-2xl border ${config.border} border-opacity-50 border-gray-100 shadow-sm p-5 cursor-pointer hover:shadow-md transition-shadow ${
+                  <div className={`flex-1 bg-white rounded-2xl border ${config.border} border-opacity-50 border-gray-100 shadow-sm p-5 ${locked ? 'cursor-not-allowed' : 'cursor-pointer hover:shadow-md'} transition-shadow ${
                     item.status === 'in_progress' ? 'ring-2 ring-blue-200' : ''
-                  }`} onClick={() => !locked && navigate(`/courses/${item.topic?.course_id || '#'}`)}>
+                  }`} onClick={() => !locked && handleStartUnit(item)}>
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-bold text-gray-400">#{item.order_index || idx + 1}</span>
@@ -118,9 +144,16 @@ export default function LearningPathPage() {
                       </div>
                     </div>
                     {item.topic?.description && <p className="text-xs text-gray-500 mb-3 line-clamp-2">{item.topic.description}</p>}
-                    <div className="flex items-center gap-3 text-xs text-gray-400">
-                      {item.topic?.estimated_minutes && <span className="flex items-center gap-1"><Clock size={11} />{item.topic.estimated_minutes} min</span>}
-                      {item.topic?.difficulty && <span className="capitalize">{item.topic.difficulty}</span>}
+                    <div className="flex items-center justify-between gap-3 text-xs text-gray-400">
+                      <div className="flex items-center gap-3">
+                        {item.topic?.estimated_minutes && <span className="flex items-center gap-1"><Clock size={11} />{item.topic.estimated_minutes} min</span>}
+                        {item.topic?.difficulty && <span className="capitalize">{item.topic.difficulty}</span>}
+                      </div>
+                      {!locked && (
+                        <span className="text-blue-600 font-semibold">
+                          {item.status === 'completed' ? 'Review Unit →' : 'Start Unit →'}
+                        </span>
+                      )}
                     </div>
                     {item.status === 'in_progress' && item.progress_pct > 0 && (
                       <div className="mt-3">

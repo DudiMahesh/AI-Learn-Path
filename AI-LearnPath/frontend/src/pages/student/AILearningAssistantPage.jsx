@@ -19,9 +19,10 @@ export default function AILearningAssistantPage() {
   const loadConversations = async () => {
     try {
       const list = await ragService.getConversations()
-      setConversations(Array.isArray(list) ? list : [])
-      if (list && list.length > 0) {
-        await loadConversation(list[0].id)
+      const capped = Array.isArray(list) ? list.slice(0, 5) : []
+      setConversations(capped)
+      if (capped.length > 0) {
+        await loadConversation(capped[0].id)
       }
     } catch {
       setConversations([])
@@ -44,7 +45,7 @@ export default function AILearningAssistantPage() {
     try {
       const conv = await ragService.createConversation()
       if (conv) {
-        setConversations(prev => [conv, ...prev])
+        setConversations(prev => [conv, ...prev].slice(0, 5))
         setActiveConvId(conv.id)
         setMessages([])
       }
@@ -74,7 +75,12 @@ export default function AILearningAssistantPage() {
       {/* Sidebar */}
       <div className={`fixed md:static inset-y-0 left-0 z-30 flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 overflow-hidden ${showSidebar ? 'w-64 translate-x-0' : 'w-0 -translate-x-full md:translate-x-0'}`}>
         <div className="h-full p-4 w-64">
-          <h2 className="text-sm font-semibold text-slate-800 dark:text-white mb-4 px-1">Conversations</h2>
+          <div className="flex items-center justify-between mb-4 px-1">
+            <h2 className="text-sm font-semibold text-slate-800 dark:text-white">Conversations</h2>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              Max 5
+            </span>
+          </div>
           <ConversationSidebar
             conversations={conversations}
             activeId={activeConvId}
@@ -99,11 +105,8 @@ export default function AILearningAssistantPage() {
             </div>
             <div>
               <h1 className="text-base font-bold text-slate-900 dark:text-white">AI Learning Assistant</h1>
-              <p className="text-xs text-slate-400 dark:text-purple-300/70">Powered by your learning knowledge base (RAG)</p>
+              <p className="text-xs text-slate-400 dark:text-purple-300/70">Ask anything from your study materials</p>
             </div>
-          </div>
-          <div className="ml-auto">
-            <span className="text-xs text-dragonfruit-600 dark:text-dragonfruit-300 bg-dragonfruit-500/10 dark:bg-dragonfruit-500/20 border border-dragonfruit-500/30 px-3 py-1 rounded-full font-bold">● Active</span>
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 from flask import Blueprint
 from utils.auth import require_auth, get_current_user
 from utils.response import success_response
-from models import db, LearningPath, LearningPathItem, UserSkill, LearningActivity, ClusterAssignment, Recommendation, SkillGapRecord, Notification, Career
+from models import db, LearningPath, LearningPathItem, UserSkill, LearningActivity, ClusterAssignment, Recommendation, SkillGapRecord, Notification, Career, AssessmentAttempt
 
 dashboard_bp = Blueprint('dashboard', __name__)
 
@@ -25,9 +25,21 @@ def get_dashboard():
         completed_topics = sum(1 for i in items if i.status == 'completed')
         overall_progress = (completed_topics / total_topics * 100) if total_topics > 0 else 0
         
-    # Skill score
+    # Assessments & Skill score
+    attempts = AssessmentAttempt.query.filter_by(user_id=user.id).all()
     user_skills = UserSkill.query.filter_by(user_id=user.id).all()
-    skill_score = sum(us.proficiency_score for us in user_skills) / len(user_skills) if user_skills else None
+    if user_skills:
+        skill_score = round(sum(us.proficiency_score for us in user_skills) / len(user_skills), 1)
+    elif attempts:
+        skill_score = round(sum(float(a.score or 0) for a in attempts) / len(attempts), 1)
+    else:
+        skill_score = None
+
+    if overall_progress == 0.0 and attempts:
+        overall_progress = round(sum(float(a.score or 0) for a in attempts) / len(attempts), 1)
+
+    diagnostic_done = len(attempts) > 0 or bool(getattr(user, 'diagnostic_completed', False))
+    career_readiness = min(100, int((overall_progress * 0.6) + min(len(attempts) * 20, 40)))
     
     # Activities & measured study time
     all_activities = LearningActivity.query.filter_by(user_id=user.id).order_by(LearningActivity.created_at.desc()).all()
@@ -59,13 +71,15 @@ def get_dashboard():
         "total_topics": total_topics,
         "skill_score": skill_score,
         "daily_study_time_avg": daily_study_time_avg,
+        "study_hours_this_week": round(total_minutes / 60.0, 1),
+        "career_readiness": career_readiness,
         "study_time_source": study_time_source,
         "current_streak": len({a.created_at.date() for a in all_activities if a.created_at}) if all_activities else 0,
         "learning_profile": cluster.to_dict() if cluster else None,
         "recent_activity": recent_activity,
         "top_recommendations": recs,
         "skill_gaps": gaps,
-        "diagnostic_completed": getattr(user, 'diagnostic_completed', False),
+        "diagnostic_completed": diagnostic_done,
         "onboarding_completed": getattr(user, 'onboarding_completed', False),
         "notifications": unread
     })

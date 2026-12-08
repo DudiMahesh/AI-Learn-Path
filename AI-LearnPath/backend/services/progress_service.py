@@ -5,22 +5,19 @@ from models import (
 )
 
 def calculate_overall_progress(user_id):
-    unit_acts = LearningActivity.query.filter(
-        LearningActivity.user_id == user_id,
-        LearningActivity.activity_type.like('unit_completed:%')
-    ).all()
-    completed_units_count = len({a.activity_type for a in unit_acts})
-
     path = LearningPath.query.filter_by(user_id=user_id, is_active=True).first()
     if path:
         items = LearningPathItem.query.filter_by(path_id=path.id).all()
         total = len(items)
         if total > 0:
-            completed = min(total, sum(1 for i in items if i.status == 'completed') + completed_units_count)
-            return round((completed / total) * 100, 1)
+            completed = sum(1 for i in items if i.status == 'completed')
+            if completed > 0:
+                return round((completed / total) * 100, 1)
 
-    if completed_units_count > 0:
-        return round((min(50, completed_units_count) / 50) * 100, 1)
+    attempts = AssessmentAttempt.query.filter_by(user_id=user_id).all()
+    if attempts:
+        avg_score = sum(float(a.score or 0) for a in attempts) / len(attempts)
+        return round(min(100.0, avg_score), 1)
 
     progress = LessonProgress.query.filter_by(user_id=user_id).all()
     total = len(progress)
@@ -30,33 +27,7 @@ def calculate_overall_progress(user_id):
     return round((completed / total) * 100, 1)
 
 def get_user_analytics(user_id):
-    # Unit completions logged from PDF study materials
-    unit_acts = LearningActivity.query.filter(
-        LearningActivity.user_id == user_id,
-        LearningActivity.activity_type.like('unit_completed:%')
-    ).all()
-    completed_units_count = len({a.activity_type for a in unit_acts})
-
-    # Topics & overall progress
-    path = LearningPath.query.filter_by(user_id=user_id, is_active=True).first()
-    completed_topics = 0
-    total_topics = 0
-    overall_progress = 0.0
-    if path:
-        items = LearningPathItem.query.filter_by(path_id=path.id).all()
-        total_topics = len(items)
-        path_completed = sum(1 for i in items if i.status == 'completed')
-        completed_topics = min(total_topics, path_completed + completed_units_count)
-        overall_progress = round((completed_topics / total_topics * 100), 1) if total_topics > 0 else 0.0
-    elif completed_units_count > 0:
-        total_topics = 50
-        completed_topics = min(total_topics, completed_units_count)
-        overall_progress = round((completed_topics / total_topics * 100), 1)
-
-    # Lessons completed
-    completed_lessons = LessonProgress.query.filter_by(user_id=user_id, completed=True).count()
-
-    # Assessments
+    # Assessments & Quizzes
     attempts = AssessmentAttempt.query.filter_by(user_id=user_id).order_by(AssessmentAttempt.started_at.asc()).all()
     assessment_count = len(attempts)
     assessment_scores = []
@@ -66,6 +37,23 @@ def get_user_analytics(user_id):
             "date": date_str,
             "score": round(a.score or 0)
         })
+
+    # Topics & overall progress (driven by LearningPath & Assessments/Quizzes only)
+    path = LearningPath.query.filter_by(user_id=user_id, is_active=True).first()
+    completed_topics = 0
+    total_topics = 0
+    overall_progress = 0.0
+    if path:
+        items = LearningPathItem.query.filter_by(path_id=path.id).all()
+        total_topics = len(items)
+        completed_topics = sum(1 for i in items if i.status == 'completed')
+        overall_progress = round((completed_topics / total_topics * 100), 1) if total_topics > 0 else 0.0
+
+    if overall_progress == 0.0 and assessment_count > 0:
+        overall_progress = round(sum(float(a.score or 0) for a in attempts) / assessment_count, 1)
+
+    # Lessons completed
+    completed_lessons = LessonProgress.query.filter_by(user_id=user_id, completed=True).count()
 
     # Learning activities & study time
     activities = LearningActivity.query.filter_by(user_id=user_id).all()
