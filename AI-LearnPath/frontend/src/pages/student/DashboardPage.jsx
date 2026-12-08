@@ -55,13 +55,13 @@ const DashboardPage = () => {
             loop
             muted
             playsInline
-            poster="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=1600&auto=format&fit=crop&q=80"
-            className="w-full h-full object-cover opacity-30 dark:opacity-25 scale-105"
+            preload="auto"
+            className="w-full h-full object-cover opacity-75 dark:opacity-70"
           >
-            <source src="https://assets.mixkit.co/videos/preview/mixkit-student-studying-at-a-desk-with-a-laptop-42592-large.mp4" type="video/mp4" />
-            <source src="https://assets.mixkit.co/videos/preview/mixkit-young-woman-studying-at-home-42589-large.mp4" type="video/mp4" />
+            <source src="/videos/student-studying.mp4" type="video/mp4" />
+            <source src="https://assets.mixkit.co/videos/4519/4519-1080.mp4" type="video/mp4" />
           </video>
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-50/80 via-slate-50/75 to-slate-100/90 dark:from-zinc-950/80 dark:via-zinc-950/75 dark:to-zinc-950/92 backdrop-blur-[1px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-50/50 via-slate-50/30 to-slate-100/60 dark:from-zinc-950/60 dark:via-zinc-950/30 dark:to-zinc-950/65" />
         </div>
       )}
 
