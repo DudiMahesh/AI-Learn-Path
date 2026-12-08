@@ -65,9 +65,9 @@ const DashboardPage = () => {
         </div>
       )}
 
-      <div className="relative z-10 p-4 sm:p-5">
-        {/* Header + Quick Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-5 py-3.5 rounded-2xl bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border border-white/60 dark:border-zinc-700/50 shadow-sm">
+      <div className="relative z-10">
+        {/* Header + Quick Actions (Attached flush to top) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-5 sm:px-6 py-4 bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border-b border-white/50 dark:border-zinc-700/60 shadow-sm">
           <DynamicGreeting userName={user?.name || 'Student'} className="mb-0" />
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
             <button
