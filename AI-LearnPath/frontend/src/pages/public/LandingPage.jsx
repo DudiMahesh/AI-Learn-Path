@@ -9,7 +9,7 @@ import {
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const [openFaq, setOpenFaq] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -98,20 +98,40 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <span className="text-lg hidden sm:inline" title="Accelerate Learning">🚀</span>
 
-            <button
-              onClick={() => navigate('/login')}
-              className="text-sm font-semibold text-zinc-300 hover:text-white px-4 py-2 rounded-full hover:bg-[#151b23] transition-colors"
-            >
-              Sign In
-            </button>
+            {isAuthenticated ? (
+              <>
+                <button
+                  onClick={() => logout()}
+                  className="text-sm font-semibold text-zinc-300 hover:text-white px-4 py-2 rounded-full hover:bg-[#151b23] transition-colors cursor-pointer"
+                >
+                  Sign Out
+                </button>
+                <button
+                  onClick={() => navigate('/dashboard')}
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded-full shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-2 group cursor-pointer"
+                >
+                  <span>Dashboard</span>
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => navigate('/login')}
+                  className="text-sm font-semibold text-zinc-300 hover:text-white px-4 py-2 rounded-full hover:bg-[#151b23] transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
 
-            <button
-              onClick={() => navigate('/register')}
-              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded-full shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-2 group"
-            >
-              <span>Get Started</span>
-              <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-            </button>
+                <button
+                  onClick={() => navigate('/register')}
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded-full shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-2 group cursor-pointer"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </nav>
