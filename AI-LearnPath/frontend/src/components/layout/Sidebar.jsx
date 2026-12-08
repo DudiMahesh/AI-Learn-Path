@@ -24,10 +24,7 @@ const navSections = [
   {
     title: 'AI Intelligence',
     items: [
-      { name: 'AI Recommendations', path: '/recommendations', icon: Sparkles, highlight: true },
       { name: 'AI Assistant', path: '/ai-assistant', icon: MessageSquare, badge: 'AI' },
-      { name: 'AI Insights', path: '/ai-insights', icon: Brain },
-      { name: 'Career Readiness', path: '/career-readiness', icon: Target },
     ]
   },
   {
