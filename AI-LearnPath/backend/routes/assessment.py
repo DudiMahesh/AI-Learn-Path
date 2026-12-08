@@ -419,3 +419,43 @@ def start(id):
 def submit(id):
     return success_response({"score": 100})
 
+@assessment_bp.route('/quiz-record', methods=['POST'])
+@require_auth
+def record_quiz_attempt():
+    user = get_current_user()
+    if not user:
+        return error_response("User not found", 401)
+
+    data = request.get_json(silent=True) or {}
+    title = str(data.get('title') or 'NEET Practice Quiz').strip()[:200]
+    score = round(max(0.0, min(100.0, float(data.get('score') or 0.0))), 1)
+    duration_minutes = max(5, int(data.get('duration_minutes') or 15))
+
+    assess = Assessment.query.filter_by(title=title).first()
+    if not assess:
+        assess = Assessment(title=title, type='quiz', career_id=user.career_id)
+        db.session.add(assess)
+        db.session.flush()
+
+    attempt = AssessmentAttempt(
+        user_id=user.id,
+        assessment_id=assess.id,
+        score=score,
+        completed_at=datetime.utcnow(),
+    )
+    db.session.add(attempt)
+
+    from models import LearningActivity
+    db.session.add(LearningActivity(
+        user_id=user.id,
+        activity_type='assessment_completed',
+        duration_minutes=duration_minutes,
+    ))
+    db.session.commit()
+
+    return success_response({
+        "attempt_id": attempt.id,
+        "score": attempt.score,
+        "title": assess.title,
+    })
+

@@ -5,6 +5,7 @@ import {
   CheckCircle2, X, RotateCcw, ChevronRight, Sparkles, RefreshCw, Layers
 } from 'lucide-react';
 import { SUBJECTS_CONFIG } from '../../data/neetCurriculumData';
+import { assessmentService } from '../../services/assessmentService';
 import {
   PHYSICS_50_QUESTIONS,
   CHEMISTRY_50_QUESTIONS,
@@ -69,6 +70,16 @@ export default function NEETQuizPage() {
     });
     setScore(s);
     setSubmitted(true);
+    const totalQ = questions.length || questionCount || 1;
+    const pct = Math.round((s / totalQ) * 100);
+    assessmentService.recordQuizAttempt({
+      title: `NEET ${SUBJECTS_CONFIG[activeSubject]?.shortTitle || activeSubject} Unit Quiz`,
+      category: activeSubject,
+      score: pct,
+      total_questions: totalQ,
+      correct_answers: s,
+      duration_minutes: 15,
+    }).catch(() => {});
   };
 
   const resetSameQuiz = () => {

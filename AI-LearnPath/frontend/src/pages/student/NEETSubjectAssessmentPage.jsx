@@ -11,6 +11,7 @@ import {
 } from '../../data/neet50QuestionBanks';
 import { shuffleArray } from '../../utils/quizRandomizer';
 import { getQuestionExplanation } from '../../utils/assessmentExplanationEngine';
+import { assessmentService } from '../../services/assessmentService';
 
 // ─── NEET Subject Question Bank ───────────────────────────────────────────────
 
@@ -177,6 +178,9 @@ export default function NEETSubjectAssessmentPage() {
     title = 'NEET (UG) 2026 Assessment',
     category = 'Full Mock',
     time_limit_minutes = 45,
+    maxMarks = assessment.max_marks || null,
+    totalQuestions = assessment.total_questions || null,
+    questionsToAttempt = assessment.questions_to_attempt || null,
     customQuestions
   } = assessment;
 
@@ -233,11 +237,24 @@ export default function NEETSubjectAssessmentPage() {
     return () => clearInterval(timerRef.current);
   }, [phase, startTimer]);
 
+  const persistAttempt = useCallback(() => {
+    const scoreData = getScore();
+    assessmentService.recordQuizAttempt({
+      title,
+      category,
+      score: scoreData.percentage,
+      total_questions: questions.length,
+      correct_answers: scoreData.correct,
+      duration_minutes: Math.max(10, Math.round((time_limit_minutes * 60 - timeLeft) / 60) || 15),
+    }).catch(() => {});
+  }, [answers, category, questions.length, timeLeft, time_limit_minutes, title]);
+
   const handleAutoSubmit = useCallback(() => {
     clearInterval(timerRef.current);
     setSubmitted(true);
     setPhase('results');
-  }, []);
+    persistAttempt();
+  }, [persistAttempt]);
 
   const formatTime = (s) => {
     const hrs = Math.floor(s / 3600);
@@ -317,6 +334,7 @@ export default function NEETSubjectAssessmentPage() {
     clearInterval(timerRef.current);
     setSubmitted(true);
     setPhase('results');
+    persistAttempt();
   };
 
   const q = questions[currentIndex];

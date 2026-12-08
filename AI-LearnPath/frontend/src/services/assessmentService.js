@@ -12,7 +12,8 @@ export const assessmentService = {
   getAssessment: (id) => api.get(`/api/assessment/${id}/questions`).then(r => r.data),
   startAssessment: (id) => api.post(`/api/assessment/${id}/start`).then(r => r.data),
   submitAssessment: (id, answers) => api.post(`/api/assessment/${id}/submit`, { answers }).then(r => r.data),
-  getAttemptReview: (attemptId) => api.get(`/api/assessment/attempt/${attemptId}/review`).then(r => r.data)
+  getAttemptReview: (attemptId) => api.get(`/api/assessment/attempt/${attemptId}/review`).then(r => r.data),
+  recordQuizAttempt: (payload) => api.post('/api/assessment/quiz-record', payload).then(r => r.data)
 };
 
 

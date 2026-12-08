@@ -93,7 +93,7 @@ function App() {
 
             {/* ── Public Assessment Routes ── */}
             <Route path="/assessments/diagnostic" element={
-              <Navigate to="/dashboard" replace />
+              <Suspended><DiagnosticAssessmentPage /></Suspended>
             } />
             <Route path="/assessments/results" element={
               <Suspended><AssessmentResultsPage /></Suspended>
