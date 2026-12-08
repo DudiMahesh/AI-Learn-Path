@@ -116,9 +116,21 @@ STRICT TYPOGRAPHY & FORMATTING RULES (CHATGPT & CLAUDE STANDARD):
         context_str = self.build_context_string(retrieved_chunks)
         user_ctx = user_context or {}
         depth = user_ctx.get('depth', 'comprehensive').lower()
+        tutor_mode = str(user_ctx.get('tutor_mode', 'masterclass')).lower()
+        language = str(user_ctx.get('language', 'en')).lower()
+
+        LANG_NAMES = {
+            'en': 'English',
+            'hi': 'Hindi (हिन्दी)',
+            'ta': 'Tamil (தமிழ்)',
+            'te': 'Telugu (తెలుగు)',
+            'kn': 'Kannada (ಕನ್ನಡ)',
+            'bn': 'Bengali (বাংলা)',
+        }
+        lang_label = LANG_NAMES.get(language, language if language else 'English')
         
         user_msg = ""
-        user_msg += f"[User Context: Goal={user_ctx.get('career_goal', 'NEET UG 2026')}, Subject={user_ctx.get('subject', 'General')}, StudyDepth={depth}]\n\n"
+        user_msg += f"[User Context: Goal={user_ctx.get('career_goal', 'NEET UG 2026')}, Subject={user_ctx.get('subject', 'General')}, StudyDepth={depth}, TutorMode={tutor_mode}, Language={lang_label}]\n\n"
         user_msg += f"Knowledge Base Reference:\n{context_str}\n\n"
         user_msg += f"Student Question: {query}\n\n"
         
@@ -155,7 +167,15 @@ STRICT TYPOGRAPHY & FORMATTING RULES (CHATGPT & CLAUDE STANDARD):
 
         is_conversational_followup = bool(conversation_history) and not is_chapter_masterclass
 
-        if is_asking_for_different:
+        if tutor_mode == 'socratic':
+            user_msg += (
+                f"[SOCRATIC TUTOR MODE DIRECTIVE: Guide the student through '{query}' using the Socratic method instead of giving away the complete final answer at once. "
+                f"1. Briefly validate what the student already knows or highlight the core NCERT principle. "
+                f"2. Give ONE clear conceptual hint or governing equation/clue (without solving the full problem for them). "
+                f"3. Ask 1 to 2 targeted, step-by-step guiding questions to prompt the student to reason through the next step. "
+                f"4. Keep your response concise, encouraging, and interactive (under 250 words).]"
+            )
+        elif is_asking_for_different:
             user_msg += (
                 f"[FRESH PERSPECTIVE & MULTI-DIAGRAM + EXAMPLES DIRECTIVE: The student requested DIFFERENT ANSWERS / MORE DIAGRAMS / EXAMPLES on '{query}'. "
                 f"1. DO NOT REPEAT previous boilerplate definitions, identical analogies, or the same examples already given. "
@@ -189,6 +209,12 @@ STRICT TYPOGRAPHY & FORMATTING RULES (CHATGPT & CLAUDE STANDARD):
                 f"3. MANDATORY WORKED EXAMPLES: Always provide 3 to 4 clear, detailed Worked Examples (including real-world/clinical cases and step-by-step solved numericals with Given, Formula, Substitution, and Final Answer) plus a summary comparison table.]"
             )
         
+        if language and language != 'en':
+            user_msg += (
+                f"\n\n[MULTILINGUAL RESPONSE REQUIREMENT: Write your explanations, headings, and conversational guidance in {lang_label}. "
+                f"Keep standard scientific formulas, SI units, chemical symbols, and key NCERT technical terms in English alongside the {lang_label} explanation so the student learns exam terminology accurately.]"
+            )
+
         messages.append({
             "role": "user",
             "content": user_msg

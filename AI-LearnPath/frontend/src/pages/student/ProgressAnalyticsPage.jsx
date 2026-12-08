@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   BarChart3, CheckCircle2, BookOpen, Clock, 
-  Award, Flame, TrendingUp, Sparkles, ArrowRight, Compass 
+  Award, Flame, TrendingUp, Sparkles, ArrowRight, Compass,
+  Trophy, Medal, Star, Lock
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import StudyTimeChart from '../../components/charts/StudyTimeChart';
@@ -13,24 +14,33 @@ import { progressService } from '../../services/progressService';
 export default function ProgressAnalyticsPage() {
   const navigate = useNavigate();
   const [analytics, setAnalytics] = useState(null);
+  const [gamification, setGamification] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    progressService.getAnalytics()
-      .then(d => setAnalytics(d))
-      .catch((err) => {
-        console.error('Failed to load analytics:', err);
-        setAnalytics({
-          overall_progress: 0,
-          completed_topics: 0,
-          total_topics: 0,
-          completed_lessons: 0,
-          study_hours_total: 0,
-          assessment_count: 0,
-          study_time_by_day: [],
-          assessment_scores: [],
-          current_streak: 0
-        });
+    Promise.allSettled([
+      progressService.getAnalytics(),
+      progressService.getGamification(),
+    ])
+      .then(([analyticsRes, gamRes]) => {
+        if (analyticsRes.status === 'fulfilled') {
+          setAnalytics(analyticsRes.value);
+        } else {
+          setAnalytics({
+            overall_progress: 0,
+            completed_topics: 0,
+            total_topics: 0,
+            completed_lessons: 0,
+            study_hours_total: 0,
+            assessment_count: 0,
+            study_time_by_day: [],
+            assessment_scores: [],
+            current_streak: 0
+          });
+        }
+        if (gamRes.status === 'fulfilled') {
+          setGamification(gamRes.value);
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -191,6 +201,106 @@ export default function ProgressAnalyticsPage() {
           <AssessmentHistoryChart data={assessmentScores} />
         </div>
       </div>
+
+      {/* Gamification: Badges, XP & Leaderboard */}
+      {gamification && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Badges & XP */}
+          <div className="bg-white dark:bg-slate-800/70 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/60 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-xl">
+                  <Trophy size={20} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Achievements & Badges</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Level {gamification.level} · {gamification.xp} XP ({gamification.unlocked_badges_count}/{gamification.total_badges_count} unlocked)
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                Lvl {gamification.level}
+              </span>
+            </div>
+
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.round(((gamification.xp % 250) / 250) * 100))}%` }}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              {(gamification.badges || []).map(badge => (
+                <div
+                  key={badge.id}
+                  className={`p-3 rounded-xl border text-center transition-all ${
+                    badge.unlocked
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-900 dark:text-white'
+                      : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700/60 opacity-60'
+                  }`}
+                  title={badge.description}
+                >
+                  <div className={`w-8 h-8 mx-auto rounded-lg flex items-center justify-center mb-1.5 ${
+                    badge.unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+                  }`}>
+                    {badge.unlocked ? <Star size={15} /> : <Lock size={14} />}
+                  </div>
+                  <p className="text-[11px] font-bold leading-tight">{badge.name}</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">{badge.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Leaderboard */}
+          <div className="bg-white dark:bg-slate-800/70 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/60 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 rounded-xl">
+                  <Medal size={20} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">NEET Aspirant Leaderboard</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Ranked by XP from units, lessons & assessments</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {(gamification.leaderboard || []).map(entry => (
+                <div
+                  key={`${entry.user_id}-${entry.rank}`}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs ${
+                    entry.is_current_user
+                      ? 'bg-emerald-500/10 border-emerald-500/40 font-semibold text-slate-900 dark:text-white'
+                      : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700/50 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] flex-shrink-0 ${
+                      entry.rank === 1 ? 'bg-amber-400 text-zinc-950' :
+                      entry.rank === 2 ? 'bg-slate-300 text-zinc-900' :
+                      entry.rank === 3 ? 'bg-amber-700 text-white' :
+                      'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      {entry.rank}
+                    </span>
+                    <span className="truncate">
+                      {entry.name} {entry.is_current_user && <span className="text-emerald-500 font-bold">(You)</span>}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{entry.units_completed} units</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{entry.xp} XP</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Recommendations & Next Actions */}
       <div className="bg-white dark:bg-slate-800/70 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/60 transition-colors">

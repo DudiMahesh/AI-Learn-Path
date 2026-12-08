@@ -19,6 +19,13 @@ def analytics():
     analytics_data = get_user_analytics(user.id)
     return success_response(analytics_data)
 
+@progress_bp.route('/gamification', methods=['GET'])
+@require_auth
+def gamification():
+    user = get_current_user()
+    from services.gamification_service import get_gamification_profile
+    return success_response(get_gamification_profile(user.id))
+
 @progress_bp.route('/activity', methods=['GET'])
 @require_auth
 def activity():

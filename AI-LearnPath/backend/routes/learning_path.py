@@ -53,3 +53,10 @@ def unlock(id):
         item.status = 'unlocked'
         db.session.commit()
     return success_response({"status": "unlocked"})
+
+@learning_path_bp.route('/knowledge-graph', methods=['GET'])
+@require_auth
+def knowledge_graph():
+    user = get_current_user()
+    from services.knowledge_graph_service import analyze_knowledge_graph
+    return success_response(analyze_knowledge_graph(user.id))

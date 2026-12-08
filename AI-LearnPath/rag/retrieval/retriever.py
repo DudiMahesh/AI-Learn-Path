@@ -3,13 +3,17 @@ import re
 
 
 def _keyword_rerank_score(query: str, content: str, base_score: float) -> float:
-    """Lightweight lexical overlap boost used when optional cross-encoder isn't installed."""
-    q_tokens = {w for w in re.findall(r"[a-zA-Z0-9]+", query.lower()) if len(w) > 2}
-    c_tokens = {w for w in re.findall(r"[a-zA-Z0-9]+", (content or "").lower()) if len(w) > 2}
+    """Hybrid lexical + bigram reranking boost used when optional cross-encoder isn't installed."""
+    q_list = [w for w in re.findall(r"[a-zA-Z0-9]+", query.lower()) if len(w) > 2]
+    c_list = [w for w in re.findall(r"[a-zA-Z0-9]+", (content or "").lower()) if len(w) > 2]
+    q_tokens, c_tokens = set(q_list), set(c_list)
     if not q_tokens or not c_tokens:
         return base_score
-    overlap = len(q_tokens & c_tokens) / len(q_tokens)
-    return 0.75 * base_score + 0.25 * overlap
+    unigram_overlap = len(q_tokens & c_tokens) / len(q_tokens)
+    q_bigrams = set(zip(q_list, q_list[1:]))
+    c_bigrams = set(zip(c_list, c_list[1:]))
+    bigram_overlap = (len(q_bigrams & c_bigrams) / len(q_bigrams)) if q_bigrams else 0.0
+    return 0.65 * base_score + 0.25 * unigram_overlap + 0.10 * bigram_overlap
 
 
 class RAGRetriever:
@@ -19,7 +23,7 @@ class RAGRetriever:
         self.default_top_k = int(os.getenv('RAG_TOP_K', '5'))
         self.default_min_score = float(os.getenv('RAG_MIN_SCORE', '0.3'))
         if rerank_enabled is None:
-            self.rerank_enabled = os.getenv('RAG_RERANK_ENABLED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+            self.rerank_enabled = os.getenv('RAG_RERANK_ENABLED', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
         else:
             self.rerank_enabled = rerank_enabled
         self._cross_encoder = None

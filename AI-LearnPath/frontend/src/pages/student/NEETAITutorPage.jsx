@@ -5,13 +5,15 @@ import {
   Send, Loader2, RotateCcw, MessageSquare,
   BookOpen, Calculator, Trophy, CheckCircle2, ChevronRight, Copy, Check,
   Box, Maximize2, Minimize2, Eye, Printer, Layers, FileText,
-  Search, X, Grid, BookOpenCheck, ChevronDown, ChevronUp, ZoomIn, ZoomOut
+  Search, X, Grid, BookOpenCheck, ChevronDown, ChevronUp, ZoomIn, ZoomOut,
+  Mic, MicOff, Volume2, Square, Globe, BrainCircuit
 } from 'lucide-react';
 import { SUBJECTS_CONFIG } from '../../data/neetCurriculumData';
 import { synthesizeVectorDiagram } from '../../utils/vectorDiagramSynthesizer';
 import { getUnitMasterclass } from '../../data/neetUnitTextbooks';
 import { formatMathString, normalizeMathDelimiters, formatDisplayMathBlock, SUB_MAP, SUP_MAP, renderMathPart, renderItalicAndMath, renderInlineFormatted } from '../../utils/mathUtils';
 import VisualExplanationCard from '../../components/VisualExplanationCard';
+import { SUPPORTED_LANGUAGES, getSavedLanguage, saveLanguage, tTutor } from '../../utils/i18n';
 
 const SubjectIcon = ({ id, size = 18 }) => {
   if (id === 'physics')   return <Zap size={size} />;
@@ -1432,7 +1434,69 @@ export default function NEETAITutorPage() {
   const [showQuickPrompts, setShowQuickPrompts] = useState(false);
   const [readerModalMessage, setReaderModalMessage] = useState(null);
   const [textSize, setTextSize] = useState('base'); // 'sm' | 'base' | 'lg'
+  const [tutorMode, setTutorMode] = useState('masterclass'); // 'masterclass' | 'socratic'
+  const [language, setLanguage] = useState(() => getSavedLanguage());
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMsgIdx, setSpeakingMsgIdx] = useState(null);
+  const recognitionRef = useRef(null);
   const chatEndRef = useRef(null);
+
+  const handleLanguageChange = (code) => {
+    setLanguage(code);
+    saveLanguage(code);
+  };
+
+  const toggleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice input is supported in Chrome, Edge, or Safari.');
+      return;
+    }
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+    const langObj = SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
+    const recognition = new SpeechRecognition();
+    recognition.lang = langObj.speechLocale;
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map(r => r[0]?.transcript || '')
+        .join(' ');
+      setChatInput(transcript);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    setIsListening(true);
+    recognition.start();
+  };
+
+  const toggleSpeakMessage = (rawText, idx) => {
+    if (!window.speechSynthesis) return;
+    if (speakingMsgIdx === idx) {
+      window.speechSynthesis.cancel();
+      setSpeakingMsgIdx(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const cleanText = String(rawText || '')
+      .replace(/```svg[\s\S]*?```/g, 'Diagram shown on screen.')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/[#*_`$]/g, '')
+      .slice(0, 2200);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const langObj = SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
+    utterance.lang = langObj.speechLocale;
+    utterance.rate = 1.0;
+    utterance.onend = () => setSpeakingMsgIdx(null);
+    utterance.onerror = () => setSpeakingMsgIdx(null);
+    setSpeakingMsgIdx(idx);
+    window.speechSynthesis.speak(utterance);
+  };
 
   const cfg = SUBJECTS_CONFIG[activeSubject];
   const theme = SUBJECT_THEMES[activeSubject];
@@ -1536,11 +1600,15 @@ export default function NEETAITutorPage() {
           conversation_id: conversationIds[targetSub],
           subject: targetCfg.shortTitle,
           depth: targetDepth,
+          tutor_mode: tutorMode,
+          language,
           context: {
             exam: 'NEET (UG) 2026',
             subject: targetCfg.shortTitle,
             topic: currentTopicForSubject,
             depth: targetDepth,
+            tutor_mode: tutorMode,
+            language,
             curriculum: 'NMC / NTA Official Syllabus'
           }
         })
@@ -1691,6 +1759,35 @@ export default function NEETAITutorPage() {
               >
                 📚 8-10 Pgs
               </button>
+            </div>
+
+            <button
+              onClick={() => setTutorMode(m => m === 'socratic' ? 'masterclass' : 'socratic')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border ${
+                tutorMode === 'socratic'
+                  ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-slate-700 hover:border-purple-400'
+              }`}
+              title="Toggle Socratic Method Tutoring (guides you with hints & questions)"
+            >
+              <BrainCircuit size={12} />
+              <span>{tutorMode === 'socratic' ? tTutor(language, 'socraticMode') : tTutor(language, 'masterclassMode')}</span>
+            </button>
+
+            <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px]">
+              <Globe size={12} className="text-emerald-500" />
+              <select
+                value={language}
+                onChange={e => handleLanguageChange(e.target.value)}
+                aria-label={tTutor(language, 'languageLabel')}
+                className="bg-transparent text-slate-700 dark:text-zinc-200 font-semibold focus:outline-none cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map(l => (
+                  <option key={l.code} value={l.code} className="bg-white dark:bg-slate-900">
+                    {l.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <button
@@ -1927,6 +2024,18 @@ export default function NEETAITutorPage() {
 
                     <div className="flex items-center gap-2">
                       <button
+                        onClick={() => toggleSpeakMessage(msg.text, i)}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-colors cursor-pointer text-xs ${
+                          speakingMsgIdx === i
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-700'
+                        }`}
+                        title={speakingMsgIdx === i ? tTutor(language, 'stopReading') : tTutor(language, 'readAloud')}
+                      >
+                        {speakingMsgIdx === i ? <Square size={12} /> : <Volume2 size={12} />}
+                        <span>{speakingMsgIdx === i ? tTutor(language, 'stopReading') : tTutor(language, 'readAloud')}</span>
+                      </button>
+                      <button
                         onClick={() => navigator.clipboard.writeText(msg.text)}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer text-xs"
                         title="Copy full chapter text"
@@ -1985,10 +2094,23 @@ export default function NEETAITutorPage() {
                 sendMessage();
               }
             }}
-            placeholder={`Ask anything about NEET ${theme.name} (derivations, traps, formulas, numericals)…`}
+            placeholder={isListening ? tTutor(language, 'listening') : tTutor(language, 'askPlaceholder')}
             rows={1}
             className="flex-1 resize-none bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none leading-relaxed max-h-28 py-1.5 px-1.5"
           />
+          <button
+            onClick={toggleVoiceInput}
+            type="button"
+            className={`flex-shrink-0 p-2.5 rounded-xl transition-all cursor-pointer ${
+              isListening
+                ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/30'
+                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+            }`}
+            title={isListening ? tTutor(language, 'listening') : tTutor(language, 'speak')}
+            aria-label={tTutor(language, 'speak')}
+          >
+            {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+          </button>
           <button
             onClick={() => sendMessage()}
             disabled={loading || !chatInput.trim()}

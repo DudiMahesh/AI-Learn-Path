@@ -39,6 +39,10 @@ def do_chat():
         user_context['depth'] = data.get('depth')
     if data.get('subject'):
         user_context['subject'] = data.get('subject')
+    if data.get('tutor_mode'):
+        user_context['tutor_mode'] = data.get('tutor_mode')
+    if data.get('language'):
+        user_context['language'] = data.get('language')
     
     user = None
     try:
