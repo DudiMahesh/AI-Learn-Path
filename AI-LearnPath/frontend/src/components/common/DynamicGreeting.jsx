@@ -1,11 +1,11 @@
 import React from 'react';
 import { useGreeting } from '../../hooks/useGreeting';
 
-const DynamicGreeting = ({ userName }) => {
+const DynamicGreeting = ({ userName, className = 'mb-8' }) => {
   const { greeting, timeString, message } = useGreeting();
   
   return (
-    <div className="mb-8">
+    <div className={className}>
       <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
         {greeting}, {userName}!
       </h1>
